@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Tracking {{ order.number }} — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head track-head" data-track
+     data-status-url="{% url 'orders:status_json' order.number %}"
+     data-initial-status="{{ order.status }}"
+     data-initial-payment="{{ order.payment.status|default:'' }}"
+     data-poll-ms="12000">
+  <div>
+    <h1>Order {{ order.number }}</h1>
+    <p class="muted">{{ order.created_at|date:"d M Y, H:i" }} · {{ order.get_order_type_display }}</p>
+  </div>
+  <span class="badge badge-lg status-{{ order.status }}" data-status-badge>{{ order.get_status_display }}</span>
+  {% if order.status == "delivered" %}
+  <a class="btn btn-ghost btn-sm" href="{% url 'orders:print_receipt' order.number %}">🖨 Receipt</a>
+  {% endif %}
+</div>
+
+{% if order.status == "delivered" %}
+<section class="celebrate card" data-confetti>
+  <div>
+    <h2>Enjoy your meal!</h2>
+    <p class="muted">Delivered fresh from our kitchens. Thank you for ordering with Pakwan{% if order.delivery.rider %} — {{ order.delivery.rider.get_full_name|default:order.delivery.rider.username }} says thanks too{% endif %}.</p>
+  </div>
+</section>
+{% endif %}
+
+{% if cancelled %}
+<div class="notice notice-red">
+  This order was cancelled. If stock had already been reserved for cooking, it has been returned to inventory.
+</div>
+{% else %}
+<ol class="track-steps" data-steps>
+  {% for step in steps %}
+  <li class="{% if progress is not None and forloop.counter0 < progress %}done{% endif %}{% if progress is not None and forloop.counter0 == progress %}current{% endif %}">
+    <span class="dot"></span>
+    <span class="track-label">{{ step.label }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+{% if order.delivery %}
+<div class="notice">
+  <strong>
+    {% if order.delivery.status == "assigned" %}{{ order.delivery.rider.get_full_name|default:order.delivery.rider.username }} is on the way to pick up your order.
+    {% elif order.delivery.status == "picked_up" %}{{ order.delivery.rider.get_full_name|default:order.delivery.rider.username }} has picked up your order and is heading your way.
+    {% elif order.delivery.status == "delivered" %}Delivered by {{ order.delivery.rider.get_full_name|default:order.delivery.rider.username }}{% if order.delivery.delivered_at %} at {{ order.delivery.delivered_at|date:"H:i" }}{% endif %}.
+    {% else %}Delivery attempt failed — we are arranging another rider.{% endif %}
+  </strong>
+</div>
+{% endif %}
+
+{% if not cancelled %}
+  {% if order.status == "new" or order.status == "accepted" or order.status == "preparing" %}
+<form method="post" action="{% url 'orders:cancel_order' order.number %}" class="inline-form js-confirm" data-confirm="Cancel this order? Any reserved stock will be returned.">
+  {% csrf_token %}
+  <button class="btn btn-ghost btn-sm btn-block" type="submit">Cancel order</button>
+</form>
+  {% endif %}
+{% endif %}
+
+{% if order.order_type == "delivery" and not cancelled %}
+<section class="map-card track-map">
+  <div id="route-map" class="kitchen-map"
+       data-kitchen="{{ kitchen_lat }},{{ kitchen_lon }}"
+       data-address="{{ order.delivery_address }}"
+       {% if order.delivery_lat is not None %}data-delivery="{{ order.delivery_lat }},{{ order.delivery_lon }}"{% endif %}
+       {% if order.delivery.rider_lat is not None %}data-rider="{{ order.delivery.rider_lat }},{{ order.delivery.rider_lon }}"{% endif %}
+       role="img" aria-label="Map showing the route from the Pakwan central kitchen to your delivery address">
+    <div class="map-fallback">
+      <strong>Route preview</strong>
+      <span>{{ order.delivery_address|default:"Your delivery address"|truncatechars:70 }}</span>
+      <em>Map loads when you're online.</em>
+    </div>
+  </div>
+  <div class="map-side">
+    <h3>Delivery route</h3>
+    <p><strong>From</strong><br>Pakwan Central Kitchen, Balaju</p>
+    <p><strong>To</strong><br>{{ order.delivery_address|default:"Your delivery address" }}</p>
+    {% if order.delivery.rider %}
+    <p data-rider-line {% if not order.delivery.rider_lat %}hidden{% endif %}>
+      <span class="live-dot" aria-hidden="true"></span>
+      <strong>Rider live</strong> <span class="muted" data-rider-seen>{% if order.delivery.rider_reported_at %}— last seen {{ order.delivery.rider_reported_at|date:"H:i" }}{% else %}— just seen{% endif %}</span>
+    </p>
+    {% endif %}
+    {% if order.delivery_lat is not None %}
+    <p class="fine">The dashed line shows the approximate path. When the rider's console shares location, their dot moves on the map.</p>
+    {% else %}
+    <p class="fine">Address location pending — it appears on the map once geocoded.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<div class="track-grid">
+  <section class="card">
+    <h2>Items</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <tbody>
+          {% for item in order.items.all %}
+          <tr>
+            <td><strong>{{ item.quantity }} ×</strong> {{ item.product_name }} <span class="muted">({{ item.brand_name }})</span>
+              {% if item.options_text %}<p class="muted">{{ item.options_text }}</p>{% endif %}
+              {% if order.status == "delivered" %}
+              <p class="muted">
+                {% if item.product.id in reviewed_product_ids %}
+                <span class="badge badge-default">Reviewed</span>
+                {% else %}
+                <a class="btn btn-ghost btn-sm" href="{% url 'orders:review_submit' order.number item.pk %}">Write review</a>
+                {% endif %}
+              </p>
+              {% endif %}
+            </td>
+            <td class="num">Rs. {{ item.line_total|floatformat:2 }}</td>
+          </tr>
+          {% endfor %}
+          <tr><td>Subtotal</td><td class="num">Rs. {{ order.subtotal|floatformat:2 }}</td></tr>
+          {% if order.discount_amount %}<tr><td>Discount{% if order.promo %} ({{ order.promo.code }}){% endif %}</td><td class="num">− Rs. {{ order.discount_amount|floatformat:2 }}</td></tr>{% endif %}
+          <tr><td>Delivery</td><td class="num">Rs. {{ order.delivery_fee|floatformat:2 }}</td></tr>
+          <tr class="sum-total"><td><strong>Total</strong></td><td class="num"><strong>Rs. {{ order.total|floatformat:2 }}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <aside class="track-side">
+    <section class="card">
+      <h2>Payment</h2>
+      {% if order.payment %}
+      <p>{{ order.payment.get_method_display }}</p>
+      <span class="badge pay-{{ order.payment.status }}" data-payment-badge>{{ order.payment.get_status_display }}</span>
+      {% if order.payment.status == "pending" and order.payment.method == "cod" %}
+        <p class="hint">Keep Rs. {{ order.total|floatformat:2 }} ready — pay the rider on delivery.</p>
+      {% endif %}
+      {% if order.payment.status == "failed" and order.payment.method != "cod" %}
+        <p class="cart-warning">Payment didn't complete. You can try again:</p>
+        {% if order.payment.method == "esewa" %}
+        <a class="btn btn-primary btn-sm" href="{% url 'orders:esewa_initiate' order.number %}">Retry with eSewa</a>
+        {% else %}
+        <a class="btn btn-primary btn-sm" href="{% url 'orders:khalti_initiate' order.number %}">Retry with Khalti</a>
+        {% endif %}
+      {% endif %}
+      {% else %}
+      <p class="muted">No payment recorded.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Delivery</h2>
+      <p><strong>{{ order.customer_name }}</strong> · {{ order.phone }}</p>
+      {% if order.delivery_address %}<p>{{ order.delivery_address }}</p>{% endif %}
+      {% if order.slot %}<p class="muted">Window: {{ order.slot }}</p>{% endif %}
+      {% if order.notes %}<p class="muted">Notes: {{ order.notes }}</p>{% endif %}
+      {% if order.eta_minutes and not cancelled %}<p class="hint">Estimated total time: ~{{ order.eta_minutes }} min.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}
+
+{% block head_extra %}
+{% load static %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
+
+{% block scripts %}{% load static %}<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/tracking-map.js' %}"></script>
+<script src="{% static 'js/tracking.js' %}" defer></script>{% endblock %}

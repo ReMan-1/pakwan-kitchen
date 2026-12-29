@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Offers — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Save on your order</p>
+  <h1>Offers &amp; coupon codes</h1>
+  <p>Apply a code in your cart — the discount is validated and recalculated on the server at checkout.</p>
+</div>
+
+<div class="offer-grid">
+  {% for promo in promotions %}
+  <article class="offer-card">
+    <p class="promo-code">{{ promo.code }}</p>
+    <h3>{{ promo.name }}</h3>
+    <p>{{ promo.description|default:"Terms apply at checkout." }}</p>
+    <ul class="offer-terms">
+      {% if promo.min_subtotal %}<li>Minimum subtotal Rs. {{ promo.min_subtotal|floatformat:0 }}</li>{% endif %}
+      {% if promo.max_discount %}<li>Max discount Rs. {{ promo.max_discount|floatformat:0 }}</li>{% endif %}
+      {% if promo.free_delivery %}<li>Free delivery included</li>{% endif %}
+      {% if promo.valid_to %}<li>Valid till {{ promo.valid_to|date:"d M Y" }} <span class="countdown-pill" data-countdown="{{ promo.valid_to|date:'Y-m-d' }}"></span></li>{% endif %}
+    </ul>
+  </article>
+  {% empty %}
+  <p class="empty-state">No live offers right now — check back soon.</p>
+  {% endfor %}
+</div>
+
+{% if picks %}
+<section class="section">
+  <div class="section-head brand-head">
+    <div>
+      <p class="section-eyebrow">Chef’s recommendations</p>
+      <h2>Chef's picks</h2>
+    </div>
+    <a href="{% url 'catalog:menu' %}">Full menu <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="product-grid">
+    {% for product in picks %}
+      {% include "catalog/_product_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

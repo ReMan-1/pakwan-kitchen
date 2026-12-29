@@ -1,0 +1,42 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load static %}
+{% block dash_title %}Live kitchen queue{% endblock %}
+
+{% block dash_actions %}
+<span class="muted" data-queue-clock>syncing…</span>
+<a class="btn btn-ghost btn-sm" href="{% url 'kitchen_inventory' %}">
+  Ingredients{% if low_stock %} <span class="cart-badge badge-red">{{ low_stock }}</span>{% endif %}
+</a>
+{% endblock %}
+
+{% block dash_content %}
+<div class="queue-toolbar">
+  <div class="chips">
+    <button class="chip active" data-queue-filter="all" type="button">All</button>
+    <button class="chip" data-queue-filter="new" type="button">New</button>
+    <button class="chip" data-queue-filter="accepted" type="button">Accepted</button>
+    <button class="chip" data-queue-filter="preparing" type="button">Preparing</button>
+    <button class="chip" data-queue-filter="ready" type="button">Ready</button>
+    <button class="chip" data-queue-filter="dispatched" type="button">Dispatched</button>
+  </div>
+</div>
+
+<div id="queueBoard" class="queue-board" data-feed-url="{% url 'kitchen_queue_data' %}" data-action-base="{% url 'kitchen_queue' %}orders/" data-assign-base="{% url 'kitchen_queue' %}orders/">
+  <p class="muted">Loading live queue…</p>
+</div>
+
+<template id="staffOptions">
+  {% for staff_user in staff %}
+  <option value="{{ staff_user.pk }}">{{ staff_user.get_full_name|default:staff_user.username }}</option>
+  {% endfor %}
+</template>
+
+<section class="section">
+  <h2>Recently closed</h2>
+  <div id="recentList" class="queue-recent"><p class="muted">Loading…</p></div>
+</section>
+
+<noscript><p class="notice">The live board needs JavaScript. Use the Django admin to action orders without it.</p></noscript>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/kitchen.js' %}" defer></script>{% endblock %}

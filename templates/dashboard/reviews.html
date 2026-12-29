@@ -1,0 +1,41 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Reviews{% endblock %}
+
+{% block dash_content %}
+<div class="filter-bar chips">
+  <a class="chip{% if not state %} active{% endif %}" href="{% url 'manage_reviews' %}">All</a>
+  <a class="chip{% if state == 'approved' %} active{% endif %}" href="{% url 'manage_reviews' %}?state=approved">Approved</a>
+  <a class="chip{% if state == 'pending' %} active{% endif %}" href="{% url 'manage_reviews' %}?state=pending">Hidden</a>
+</div>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>Dish</th><th>Customer</th><th>Rating</th><th>Comment</th><th>When</th><th></th></tr></thead>
+    <tbody>
+      {% for review in page_obj %}
+      <tr>
+        <td><strong>{{ review.product.name }}</strong><p class="muted">{{ review.product.brand.name }}</p></td>
+        <td>{{ review.user.get_full_name|default:review.user.username }}</td>
+        <td><span class="stars">{% for _ in "12345" %}{% if forloop.counter <= review.rating %}★{% endif %}{% endfor %}</span></td>
+        <td class="wrap-cell">{{ review.comment|default:"—" }}</td>
+        <td>{{ review.created_at|date:"d M Y" }}</td>
+        <td class="row-actions">
+          <form method="post" action="{% url 'manage_review_toggle' review.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-sm" type="submit">{% if review.is_approved %}Hide{% else %}Approve{% endif %}</button>
+          </form>
+          <form method="post" action="{% url 'manage_review_delete' review.pk %}" class="js-confirm" data-confirm="Delete this review permanently?">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">No reviews here.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "dashboard/_pagination.html" %}
+{% endblock %}

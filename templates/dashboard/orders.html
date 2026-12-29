@@ -1,0 +1,46 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}{% endblock %}
+
+{% block dash_actions %}
+<a class="btn btn-ghost btn-sm" href="{% url 'manage_overview' %}">Back to overview</a>
+{% endblock %}
+
+{% block dash_content %}
+<form method="get" class="filter-bar">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search number, name, phone…" aria-label="Search ">
+  <select name="status" aria-label="Filter by status">
+    <option value="">All statuses</option>
+    {% for value in statuses %}
+    <option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ value|capfirst }}</option>
+    {% endfor %}
+  </select>
+  <button class="btn btn-dark btn-sm" type="submit">Filter</button>
+  {% if q or status %}<a class="btn btn-ghost btn-sm" href="{% url 'manage_' %}">Reset</a>{% endif %}
+</form>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead>
+      <tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Placed</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for order in page_obj %}
+      <tr>
+        <td><strong>{{ order.number }}</strong>{% if order.priority != "normal" %} <span class="badge badge-amber">{{ order.get_priority_display }}</span>{% endif %}</td>
+        <td>{{ order.customer_name }}<p class="muted">{{ order.user.username }}</p></td>
+        <td>{{ order.item_count }}</td>
+        <td>Rs. {{ order.total|floatformat:2 }}</td>
+        <td>{% if order.payment %}<span class="badge pay-{{ order.payment.status }}">{{ order.payment.get_method_display }}</span>{% endif %}</td>
+        <td><span class="badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+        <td>{{ order.created_at|date:"d M, H:i" }}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{% url 'manage_order_detail' order.pk %}">Open</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty-state">No  match this filter.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "dashboard/_pagination.html" %}
+{% endblock %}

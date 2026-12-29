@@ -1,0 +1,386 @@
+﻿{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Pakwan — Kathmandu's multi-brand cloud kitchen. Order momo, thali, burgers, noodles and desserts from five specialist brands, delivered fresh."
+    />
+    <title>
+      {% block title %}Pakwan — Nepal's multi-brand cloud kitchen{% endblock %}
+    </title>
+    <meta name="theme-color" content="#0B5CD5" />
+    <link
+      rel="icon"
+      type="image/png"
+      href="{% static 'icons/icon-192.png' %}"
+    />
+    <link rel="apple-touch-icon" href="{% static 'icons/icon-192.png' %}" />
+    <link rel="manifest" href="{% static 'manifest.json' %}" />
+    <script>
+      try {
+        if (localStorage.getItem("pakwan-theme") === "dark")
+          document.documentElement.setAttribute("data-theme", "dark");
+      } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{% static 'css/pakwan.css' %}?v=27" />
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="logo" href="{% url 'catalog:home' %}"
+          >Pakwan<span class="logo-dot">.</span></a
+        >
+
+        <nav class="main-nav" id="mainNav" aria-label="Main">
+          <a href="{% url 'catalog:home' %}">Home</a>
+          <a href="{% url 'catalog:brands' %}">Brands</a>
+          <a href="{% url 'catalog:menu' %}">Menu</a>
+          <a href="{% url 'catalog:offers' %}">Offers</a>
+          <a href="{% url 'catalog:contact' %}">Contact</a>
+          {% if user.is_authenticated %}
+          <a href="{% url 'orders:my_orders' %}">My orders</a>
+          {% endif %} {% if user.is_authenticated and user.is_management %}
+          <a href="{% url 'manage_overview' %}">Console</a>
+          {% elif user.is_authenticated and user.is_kitchen_staff %}
+          <a href="{% url 'kitchen_queue' %}">Kitchen</a>
+          {% elif user.is_authenticated and user.is_rider %}
+          <a href="{% url 'rider_home' %}">Rider</a>
+          {% endif %}
+        </nav>
+
+        <form
+          class="search-inline"
+          action="{% url 'catalog:search' %}"
+          method="get"
+          role="search"
+        >
+          <input
+            type="search"
+            name="q"
+            placeholder="Search momo, thali, burger…"
+            aria-label="Search dishes"
+            value="{{ request.GET.q|default:'' }}"
+          />
+          <button type="submit">Search</button>
+        </form>
+        <div class="header-actions">
+          <button
+            class="theme-toggle"
+            data-theme-toggle
+            type="button"
+            aria-label="Switch theme"
+          >
+            <svg
+              class="ico-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M21 12.8A8.6 8.6 0 1 1 11.2 3a6.9 6.9 0 0 0 9.8 9.8Z"
+                fill="currentColor"
+              />
+            </svg>
+            <svg
+              class="ico-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4.4" fill="currentColor" />
+            </svg>
+          </button>
+
+          <a class="cart-link" href="{% url 'orders:cart' %}">
+            Cart
+            <span class="cart-badge" data-cart-badge
+              >{{ cart_count|default:0 }}</span
+            >
+          </a>
+
+          {% if user.is_authenticated %}
+          <a class="account-link" href="{% url 'accounts:profile' %}"
+            >Account</a
+          >
+          {% else %}
+          <a class="account-link" href="{% url 'accounts:login' %}">Log in</a>
+          {% endif %}
+        </div>
+
+        <button
+          class="nav-toggle"
+          id="navToggle"
+          aria-expanded="false"
+          aria-controls="mainNav"
+          aria-label="Open menu"
+        >
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </header>
+
+    {% if messages %}
+    <div class="toasts" data-toasts>
+      {% for message in messages %}
+      <div class="toast toast-{{ message.level_tag }}">
+        {{ message }}<button class="toast-close" aria-label="Dismiss">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <main id="main" class="site-main">{% block content %}{% endblock %}</main>
+
+    {% block footer %}
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <p class="logo">Pakwan<span class="logo-dot">.</span></p>
+          <p>
+            Central cloud kitchen, Balaju, Kathmandu 44600, Nepal.<br />Open
+            daily 10:00 – 21:00.
+          </p>
+        </div>
+        <div>
+          <h3>Order</h3>
+          <a href="{% url 'catalog:menu' %}">Full menu</a>
+          <a href="{% url 'catalog:brands' %}">Our brands</a>
+          <a href="{% url 'catalog:offers' %}">Offers</a>
+          <a href="{% url 'orders:my_orders' %}">My orders</a>
+        </div>
+        <div>
+          <h3>Support</h3>
+          <a href="{% url 'catalog:contact' %}">Contact us</a>
+          <a href="{% url 'accounts:profile' %}">My account</a>
+          <p>Hotline: 01-4XXXXXX · 10:00–21:00</p>
+        </div>
+        <div>
+          <h3>We accept</h3>
+          <p class="pay-badges">
+            <span>Cash on Delivery</span><span>eSewa</span><span>Khalti</span>
+          </p>
+          <p class="fine">Delivery Rs. 100 · Free above Rs. 1,500</p>
+        </div>
+      </div>
+      <p class="footer-legal container">
+        © {% now "Y" %} Pakwan Foods Pvt. Ltd. — All prices in NPR.
+      </p>
+    </footer>
+    {% endblock %} {% include "chat/widget.html" %}
+
+    <!-- Cart Drawer -->
+    <div class="cart-drawer-overlay" id="cartDrawerOverlay"></div>
+    <div class="cart-drawer" id="cartDrawer">
+      <div class="cart-drawer-header">
+        <h2>Your Cart</h2>
+        <button class="cart-drawer-close" aria-label="Close cart">×</button>
+      </div>
+      <div class="cart-drawer-body">
+        <div class="cart-drawer-items" id="cartDrawerItems">
+          <!-- cart items injected via JS -->
+        </div>
+        <div class="cart-drawer-footer">
+          <div class="cart-drawer-summary">
+            <span class="cart-drawer-summary-label">Total</span>
+            <span class="cart-drawer-summary-value" id="cartDrawerTotal"
+              >Rs. 0</span
+            >
+          </div>
+          <a
+            class="btn btn-primary btn-block"
+            href="{% url 'orders:checkout' %}"
+            >Checkout</a
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick View Modal -->
+    <div class="quick-view-modal" id="quickViewModal">
+      <button class="qv-close" aria-label="Close">×</button>
+      <div class="qv-panel">
+        <div class="qv-grid">
+          <div class="qv-media" id="qvMedia">
+            <img src="" alt="" loading="lazy" />
+          </div>
+          <div class="qv-info">
+            <span class="qv-brand" id="qvBrand"></span>
+            <h2 class="qv-title" id="qvTitle"></h2>
+            <div class="qv-rating" id="qvRating"></div>
+            <div class="qv-price" id="qvPrice"></div>
+            <div class="qv-options" id="qvOptions">
+              <!-- option groups injected via JS -->
+            </div>
+            <div class="qv-qty">
+              <label for="qvQty">Qty</label>
+              <div class="stepper" data-stepper>
+                <button
+                  type="button"
+                  data-step="-1"
+                  aria-label="Decrease quantity"
+                >
+                  −
+                </button>
+                <input
+                  id="qvQty"
+                  name="qty"
+                  type="number"
+                  value="1"
+                  min="1"
+                  max="99"
+                  inputmode="numeric"
+                />
+                <button
+                  type="button"
+                  data-step="1"
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <div class="qv-actions">
+              <button class="btn btn-ghost" id="qvCancel">Cancel</button>
+              <button class="btn btn-primary" id="qvAddToCart">
+                Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="{% static 'js/password-toggle.js' %}" defer></script>
+    <script src="{% static 'js/app.js' %}" defer></script>
+    <script src="{% static 'js/autocomplete.js' %}" defer></script>
+    <script src="{% static 'js/chat.js' %}" defer></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker
+            .register("{% static 'sw.js' %}")
+            .catch(function () {});
+        });
+      }
+    </script>
+    <nav class="bolt-bottom-nav" aria-label="Bottom navigation">
+      <a
+        href="{% url 'catalog:home' %}"
+        class="bolt-nav-item{% if request.resolver_match.url_name == 'home' %} active{% endif %}"
+      >
+        <svg
+          class="bolt-nav-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+          />
+        </svg>
+        <span class="bolt-nav-label">Home</span>
+      </a>
+      <a
+        href="{% url 'catalog:menu' %}"
+        class="bolt-nav-item{% if request.resolver_match.url_name == 'menu' %} active{% endif %}"
+      >
+        <svg
+          class="bolt-nav-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <line x1="4" y1="6" x2="4" y2="2"></line>
+          <line x1="20" y1="6" x2="20" y2="2"></line>
+          <line x1="12" y1="18" x2="12" y2="18"></line>
+          <line x1="16" y1="18" x2="16" y2="18"></line>
+          <line x1="8" y1="18" x2="8" y2="18"></line>
+          <line x1="3" y1="21" x2="21" y2="21"></line>
+          <line x1="8" y1="1" x2="8" y2="21"></line>
+          <line x1="16" y1="1" x2="16" y2="21"></line>
+        </svg>
+        <span class="bolt-nav-label">Menu</span>
+      </a>
+      <a
+        href="{% url 'orders:cart' %}"
+        class="bolt-nav-item{% if request.resolver_match.url_name == 'cart' %} active{% endif %}"
+      >
+        <svg
+          class="bolt-nav-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="9" y2="20" r="1"></circle>
+          <circle cx="15" y1="20" r="1"></circle>
+          <path
+            d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.64a2 2 0 002-1.61L23.5 1H15.55"
+          ></path>
+        </svg>
+        <span class="bolt-nav-label">Cart</span>
+        <span class="bolt-nav-badge" data-cart-badge
+          >{{ cart_count|default:0 }}</span
+        >
+      </a>
+      <a
+        href="{% url 'orders:my_orders' %}"
+        class="bolt-nav-item{% if request.resolver_match.url_name == 'my_orders' %} active{% endif %}"
+      >
+        <svg
+          class="bolt-nav-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <polyline points="3 7 12 12 21 7"></polyline>
+          <path
+            d="M18 13v5a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h8a2 2 0 012 2z"
+          ></path>
+        </svg>
+        <span class="bolt-nav-label">Orders</span>
+      </a>
+      <a
+        href="{% url 'accounts:profile' %}"
+        class="bolt-nav-item{% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'address_book' or request.resolver_match.url_name == 'referral' %} active{% endif %}"
+      >
+        <svg
+          class="bolt-nav-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"></path>
+        </svg>
+        <span class="bolt-nav-label">Profile</span>
+      </a>
+    </nav>
+    {% if request.user.is_authenticated %}
+<form method="post" action="{% url 'accounts:logout' %}">
+  {% csrf_token %}
+  <button type="submit" class="bolt-nav-item">
+    <span class="bolt-nav-label">Logout</span>
+  </button>
+</form>
+{% endif %}
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,112 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block dash_title %}Overview — last 7 days{% endblock %}
+
+{% block dash_actions %}
+<a class="btn btn-primary btn-sm" href="{% url 'manage_report' %}">Sales report</a>
+{% endblock %}
+
+{% block dash_content %}
+
+<div class="kpi-grid">
+  <div class="kpi card">
+    <p class="kpi-value">Rs. {{ kpis.revenue_today|floatformat:0 }}</p>
+    <p class="kpi-label">Revenue today</p>
+  </div>
+
+  <div class="kpi card">
+    <p class="kpi-value">{{ kpis.orders_today }}</p>
+    <p class="kpi-label">Orders placed today</p>
+  </div>
+
+  <div class="kpi card">
+    <p class="kpi-value">{{ kpis.active_orders }}</p>
+    <p class="kpi-label">Active orders</p>
+  </div>
+
+  <div class="kpi card">
+    <p class="kpi-value">{{ kpis.pending_payments }}</p>
+    <p class="kpi-label">Pending payments</p>
+  </div>
+
+  <div class="kpi card">
+    <p class="kpi-value">{{ kpis.low_stock }}</p>
+    <p class="kpi-label">Low-stock ingredients</p>
+  </div>
+
+  <div class="kpi card">
+    <p class="kpi-value">{{ kpis.customers }}</p>
+    <p class="kpi-label">Active customers</p>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Daily revenue (delivered orders)</h2>
+
+  <div class="chart">
+    {% for bucket in chart %}
+    <div class="chart-col">
+      <span class="chart-value">Rs. {{ bucket.revenue|floatformat:0 }}</span>
+      <div class="chart-bar-track">
+        <div class="chart-bar" style="height: {% widthratio bucket.revenue max_revenue 100 %}%"></div>
+      </div>
+      <span class="chart-label">{{ bucket.label }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="two-col">
+
+  <section class="card">
+    <h2>Top dishes (7 days)</h2>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Dish</th><th>Brand</th><th>Qty</th><th>Revenue</th></tr>
+        </thead>
+        <tbody>
+          {% for row in top_products %}
+          <tr>
+            <td>{{ row.product_name }}</td>
+            <td>{{ row.brand_name }}</td>
+            <td>{{ row.qty }}</td>
+            <td>Rs. {{ row.revenue|floatformat:0 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="empty-state">No delivered orders in the last 7 days.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Latest orders</h2>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td><strong>{{ order.number }}</strong></td>
+            <td>{{ order.customer_name }}</td>
+            <td><span class="badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+            <td>Rs. {{ order.total|floatformat:0 }}</td>
+            <td><a class="btn btn-ghost btn-sm" href="{% url 'manage_order_detail' order.pk %}">View</a></td>
+          </tr>
+                    {% empty %}
+          <tr><td colspan="5" class="empty-state">No recent orders.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+{% endblock %}

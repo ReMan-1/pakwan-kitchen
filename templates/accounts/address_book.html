@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Address Book — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Delivery addresses</p>
+  <h1>Address Book</h1>
+  <a class="btn btn-primary btn-sm" href="{% url 'accounts:address_add' %}">Add Address</a>
+</div>
+
+{% if addresses %}
+<div class="address-grid">
+  {% for address in addresses %}
+  <article class="address-card{% if address.is_default %} is-default{% endif %}">
+    <div class="address-card-head">
+      <div>
+        <strong>{{ address.label }}</strong>
+        {% if address.is_default %}<span class="badge badge-default">Default</span>{% endif %}
+      </div>
+      <div class="address-actions">
+        <a class="btn btn-ghost btn-sm" href="{% url 'accounts:address_edit' address.pk %}">Edit</a>
+        <form method="post" action="{% url 'accounts:address_delete' address.pk %}" class="inline-form js-confirm" data-confirm="Delete this address?">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-sm btn-red" type="submit">Delete</button>
+        </form>
+        {% if not address.is_default %}
+        <form method="post" action="{% url 'accounts:address_set_default' address.pk %}">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-sm" type="submit">Set default</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <p class="address-name">{{ address.name }}</p>
+    <p class="address-phone"><a href="tel:{{ address.phone }}">{{ address.phone }}</a></p>
+    <p class="address-text">{{ address.address|linebreaks }}</p>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <svg class="empty-art" viewBox="0 0 96 72" fill="none" aria-hidden="true">
+    <path d="M22 44c0-6 5-11 11-11h36c6 0 11 5 11 11v18c0 6-5 11-11 11H33c-6 0-11-5-11-11V44Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M56 44c0-2.2-1.8-4-4-4s-4 1.8-4 4 1.8 4 4 4 4-1.8 4-4Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+  <p>No saved addresses yet. <a href="{% url 'accounts:address_add' %}">Add your first address</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

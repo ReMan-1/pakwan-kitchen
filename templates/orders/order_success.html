@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Order confirmed — Pakwan{% endblock %}
+
+{% block content %}
+<div class="success-wrap">
+  <div class="success-icon" aria-hidden="true">✓</div>
+  <h1>Order confirmed</h1>
+  <p class="lead">Order <strong>{{ order.number }}</strong> is in the kitchen queue — we'll start prepping soon.</p>
+
+  <dl class="success-details card">
+    <div><dt>Total</dt><dd>Rs. {{ order.total|floatformat:2 }}</dd></div>
+    <div><dt>Payment</dt><dd>{{ order.payment.get_method_display }} · {{ order.payment.get_status_display }}</dd></div>
+    <div><dt>Delivery window</dt><dd>{% if order.slot %}{{ order.slot }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Estimated prep</dt><dd>{% if order.eta_minutes %}~{{ order.eta_minutes }} min{% else %}Confirmed when the kitchen accepts{% endif %}</dd></div>
+    <div><dt>Loyalty points</dt><dd>+{{ points_earned }} pts when delivered (current: {{ current_points }})</dd></div>
+  </dl>
+
+  <div class="hero-cta">
+    <a class="btn btn-primary btn-lg" href="{% url 'orders:tracking' order.number %}">Track order</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'orders:print_receipt' order.number %}">🖨 Print receipt</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'catalog:menu' %}">Order more</a>
+  </div>
+</div>
+{% endblock %}

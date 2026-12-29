@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Payment failed — Pakwan{% endblock %}
+
+{% block content %}
+<div class="success-wrap">
+  <div class="success-icon icon-red" aria-hidden="true">!</div>
+  <h1>Payment not completed</h1>
+  <p class="lead">Order <strong>{{ order.number }}</strong> is saved with an unpaid payment. Nothing was charged{% if order.payment.method == "cod" %} — this order is Cash on Delivery, so no online payment is needed.{% endif %}</p>
+
+  <div class="hero-cta">
+    {% if order.payment.method == "esewa" %}
+      <a class="btn btn-primary btn-lg" href="{% url 'orders:esewa_initiate' order.number %}">Retry with eSewa</a>
+    {% elif order.payment.method == "khalti" %}
+      <a class="btn btn-primary btn-lg" href="{% url 'orders:khalti_initiate' order.number %}">Retry with Khalti</a>
+    {% endif %}
+    <a class="btn btn-ghost btn-lg" href="{% url 'orders:my_orders' %}">My orders</a>
+  </div>
+  <p class="hint center">Problems retrying? Call our hotline — the kitchen can also convert the order to COD on request.</p>
+</div>
+{% endblock %}

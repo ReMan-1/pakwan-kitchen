@@ -1,0 +1,54 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Delivery slots{% endblock %}
+
+{% block dash_content %}
+<form method="post" class="card form-card">
+  {% csrf_token %}
+  <h2>New delivery slot</h2>
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-row four">
+    <div class="form-field">
+      <label for="{{ form.date.id_for_label }}">Date</label>
+      {{ form.date }} {{ form.date.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.start_time.id_for_label }}">Start</label>
+      {{ form.start_time }} {{ form.start_time.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.end_time.id_for_label }}">End</label>
+      {{ form.end_time }} {{ form.end_time.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.capacity.id_for_label }}">Capacity (orders)</label>
+      {{ form.capacity }} {{ form.capacity.errors }}
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Create slot</button>
+</form>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>Date</th><th>Window</th><th>Booked</th><th>Remaining</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for slot in slots %}
+      <tr>
+        <td><strong>{{ slot.date|date:"D d M Y" }}</strong></td>
+        <td>{{ slot.start_time|time:"H:i" }} – {{ slot.end_time|time:"H:i" }}</td>
+        <td>{{ slot.booked }}/{{ slot.capacity }}</td>
+        <td>{% if slot.remaining > 0 %}{{ slot.remaining }}{% else %}<span class="badge badge-red">Full</span>{% endif %}</td>
+        <td><span class="badge {% if slot.is_active %}badge-green{% else %}badge-red{% endif %}">{% if slot.is_active %}Bookable{% else %}Closed{% endif %}</span></td>
+        <td>
+          <form method="post" action="{% url 'manage_slot_toggle' slot.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-sm" type="submit">{% if slot.is_active %}Close{% else %}Reopen{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">No slots in the visible range.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

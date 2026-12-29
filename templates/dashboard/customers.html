@@ -1,0 +1,32 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Customers{% endblock %}
+
+{% block dash_content %}
+<form method="get" class="filter-bar">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name, username, email, phone…" aria-label="Search customers">
+  <button class="btn btn-dark btn-sm" type="submit">Search</button>
+  {% if q %}<a class="btn btn-ghost btn-sm" href="{% url 'manage_customers' %}">Reset</a>{% endif %}
+</form>
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>Customer</th><th>Contact</th><th>Address</th><th>Orders</th><th>Lifetime value</th><th>Joined</th></tr></thead>
+    <tbody>
+      {% for customer in page_obj %}
+      <tr>
+        <td><strong>{{ customer.get_full_name|default:customer.username }}</strong><p class="muted">@{{ customer.username }}</p></td>
+        <td>{{ customer.email }}<p class="muted">{{ customer.phone|default:"—" }}</p></td>
+        <td>{{ customer.address|default:"—"|truncatechars:60 }}</td>
+        <td>{{ customer.order_count }}</td>
+        <td>Rs. {{ customer.lifetime|floatformat:0 }}</td>
+        <td>{{ customer.date_joined|date:"d M Y" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">No customers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "dashboard/_pagination.html" %}
+{% endblock %}

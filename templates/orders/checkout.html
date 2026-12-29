@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Checkout — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Checkout</h1>
+  <p>Your order is validated on the server: prices, stock, delivery capacity and payment availability.</p>
+</div>
+
+{% if not totals.count %}
+<div class="empty-state cart-empty">
+  <p><strong>Your cart is empty.</strong> <a href="{% url 'catalog:menu' %}">Add some dishes first</a>.</p>
+</div>
+{% else %}
+<div class="checkout-layout" data-esewa-ready="{{ esewa_ready|yesno:'1,0' }}" data-khalti-ready="{{ khalti_ready|yesno:'1,0' }}" data-slots-url="{% url 'orders:slots_json' %}">
+  <form method="post" id="checkoutForm" class="checkout-form" novalidate>
+    {% csrf_token %}
+
+    <section class="card checkout-card">
+      <h2>1 · Delivery details</h2>
+      <div class="form-field">
+        <span class="label">{{ form.order_type.label }}</span>
+        {{ form.order_type }}
+        {{ form.order_type.errors }}
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label for="{{ form.customer_name.id_for_label }}">Full name</label>
+          {{ form.customer_name }} {{ form.customer_name.errors }}
+        </div>
+        <div class="form-field">
+          <label for="{{ form.phone.id_for_label }}">Phone</label>
+          {{ form.phone }} {{ form.phone.errors }}
+        </div>
+      </div>
+      {% if addresses %}
+      <div class="form-field" data-delivery-only>
+        <label>Saved addresses</label>
+        <div class="address-select">
+          {% for addr in addresses %}
+          <label class="address-choice{% if addr.is_default %} is-default{% endif %}">
+            <input type="radio" name="saved_address" value="{{ addr.pk }}" {% if addr.is_default %}checked{% endif %} data-address="{{ addr.address }}" data-name="{{ addr.name }}" data-phone="{{ addr.phone }}">
+            <strong>{{ addr.label }}</strong><br>
+            <span class="muted">{{ addr.address|truncatechars:40 }}</span>
+          </label>
+          {% endfor %}
+          <label class="address-choice address-choice-custom">
+            <input type="radio" name="saved_address" value="new">
+            <strong>Enter a new address</strong>
+          </label>
+        </div>
+      </div>
+      {% endif %}
+      <div class="form-field" data-delivery-only>
+        <label for="{{ form.delivery_address.id_for_label }}">Delivery address</label>
+        {{ form.delivery_address }} {{ form.delivery_address.errors }}
+      </div>
+      <div class="form-field" data-delivery-only>
+        <label for="{{ form.slot.id_for_label }}">Delivery window</label>
+        {{ form.slot }} {{ form.slot.errors }}
+        <p class="hint">Live capacity — sold-out windows disappear automatically.</p>
+      </div>
+    </section>
+
+    <section class="card delivery-slot-card">
+      <div class="delivery-slot-wrapper">
+        <h3 class="slot-title">📅 Choose Delivery Window</h3>
+        <div class="slot-grid" id="slotGrid">
+          {% for slot in slots %}
+          <label class="slot-option{% if not slot.remaining %} slot-disabled{% endif %}">
+            <input type="radio" name="slot" value="{{ slot.id }}"
+              {% if not slot.remaining %}disabled{% endif %}>
+            <div class="slot-content">
+              <span class="slot-date">{{ slot.date|date:"D d M" }}</span>
+              <span class="slot-time">{{ slot.start_time|time:"h:i A" }} – {{ slot.end_time|time:"h:i A" }}</span>
+              <span class="slot-remaining">{{ slot.remaining }} left</span>
+            </div>
+          </label>
+          {% empty %}
+          <div class="slot-empty">No delivery windows available right now. Check back soon.</div>
+          {% endfor %}
+        </div>
+        <p class="slot-hint">Select a delivery window before placing your order.</p>
+      </div>
+    </section>
+
+    <section class="card checkout-card">
+      <h2>2 · Payment method</h2>
+      {{ form.payment_method }}
+      {{ form.payment_method.errors }}
+      <p class="hint" data-gateway-note>Cash on Delivery is always available. eSewa and Khalti appear once their merchant keys are configured on the server.</p>
+    </section>
+
+    <section class="card checkout-card">
+      <h2>3 · Kitchen notes</h2>
+      <div class="form-field">
+        <label for="{{ form.notes.id_for_label }}">Notes for the kitchen / rider</label>
+        {{ form.notes }} {{ form.notes.errors }}
+      </div>
+      <label class="choice-inline">{{ form.save_details }} Save these details to my profile</label>
+    </section>
+
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Place order</button>
+    <p class="hint center">Placing an order reserves your delivery slot immediately.</p>
+  </form>
+
+  <aside class="cart-summary card" data-checkout-summary
+         data-subtotal="{{ totals.subtotal }}"
+         data-discount="{{ totals.discount }}">
+    <h2>Order summary</h2>
+    <div class="summary-lines">
+      {% for line in totals.lines %}
+      <p class="sum-row"><span>{{ line.qty }} × {{ line.product.name }}{% if line.options_label %} <em>({{ line.options_label }})</em>{% endif %}</span><span>Rs. {{ line.line_total|floatformat:2 }}</span></p>
+      {% endfor %}
+    </div>
+    <p class="sum-row"><span>Subtotal</span><span>Rs. {{ totals.subtotal|floatformat:2 }}</span></p>
+    {% if totals.discount %}<p class="sum-row"><span>Discount{% if totals.promo %} · {{ totals.promo.code }}{% endif %}</span><span>− Rs. {{ totals.discount|floatformat:2 }}</span></p>{% endif %}
+    <p class="sum-row"><span>Delivery</span><span>Rs. <span data-delivery>{{ totals.delivery_fee|floatformat:2 }}</span></span></p>
+    <p class="sum-row sum-total"><span>Total</span><span>Rs. <strong data-total>{{ totals.total|floatformat:2 }}</strong></span></p>
+    {% if totals.promo_code %}<p class="hint">Promo <span class="promo-code">{{ totals.promo_code }}</span> applied.</p>{% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}{% load static %}<script src="{% static 'js/checkout.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load static %}
+{% block dash_title %}My delivery runs{% endblock %}
+
+{% block dash_actions %}
+<a class="btn btn-ghost btn-sm" href="{% url 'catalog:home' %}">Storefront</a>
+{% endblock %}
+
+{% block dash_content %}
+{% if active_deliveries %}
+<section class="card live-location" data-live-location data-position-url="{% url 'rider_position' %}">
+  <div>
+    <h2 style="margin: 0 0 .2rem;">Share live location</h2>
+    <p class="muted" data-live-hint>
+      Lets the customer watch your progress on their tracking map. Your browser will ask for
+      permission — the position is only stored while you have an active run.
+    </p>
+  </div>
+  <div class="live-location-actions">
+    <button class="btn btn-primary btn-sm" type="button" data-live-start>Start sharing</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-live-stop hidden>Stop sharing</button>
+  </div>
+  <p class="live-status muted" data-live-status hidden></p>
+</section>
+{% endif %}
+
+<script src="{% static 'js/rider-live.js' %}" defer></script>
+
+<section class="section">
+  <h2>Active runs</h2>
+  {% if active_deliveries %}
+  <div class="rider-board">
+    {% for delivery in active_deliveries %}
+    <article class="card rider-card">
+      <header class="rider-card-head">
+        <div>
+          <strong class="order-number">{{ delivery.order.number }}</strong>
+          <span class="badge status-{{ delivery.status }}">{{ delivery.get_status_display }}</span>
+        </div>
+        <span class="muted">{{ delivery.order.get_order_type_display }}</span>
+      </header>
+      <dl class="rider-facts">
+        <div><dt>Customer</dt><dd>{{ delivery.order.customer_name }}</dd></div>
+        <div><dt>Phone</dt><dd><a href="tel:{{ delivery.order.phone }}">{{ delivery.order.phone }}</a></dd></div>
+        <div><dt>Address</dt><dd>{{ delivery.order.delivery_address|default:"Address not provided" }}</dd></div>
+        {% if delivery.order.slot %}<div><dt>Slot</dt><dd>{{ delivery.order.slot }}</dd></div>{% endif %}
+        {% if delivery.order.notes %}<div><dt>Notes</dt><dd>{{ delivery.order.notes }}</dd></div>{% endif %}
+      </dl>
+      <ul class="rider-items">
+        {% for item in delivery.order.items.all %}
+        <li>{{ item.quantity }} × {{ item.product_name }}{% if item.options_text %} <span class="muted">({{ item.options_text }})</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <footer class="rider-card-foot">
+        <span class="muted">
+          {% if delivery.order.payment %}{{ delivery.order.payment.get_method_display }}{% if delivery.order.payment.method == "cod" and delivery.order.payment.status != "paid" %} — collect Rs {{ delivery.order.total }}{% elif delivery.order.payment.method == "cod" %} — COD collected{% else %} — paid online{% endif %}
+          {% endif %}
+          Total Rs {{ delivery.order.total }}
+        </span>
+        <div class="order-row-actions">
+          {% if delivery.status == "assigned" %}
+          <form method="post" action="{% url 'rider_action' delivery.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="pick_up">
+            <button class="btn btn-dark btn-sm" type="submit">Mark picked up</button>
+          </form>
+          {% endif %}
+          {% if delivery.status == "picked_up" %}
+          <form method="post" action="{% url 'rider_action' delivery.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="deliver">
+            <button class="btn btn-primary btn-sm" type="submit">Mark delivered</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'rider_action' delivery.pk %}" class="inline-form js-confirm" data-confirm="Report this run as failed? Management will reassign it.">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="fail">
+            <button class="btn btn-ghost btn-sm" type="submit">Report failed</button>
+          </form>
+        </div>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No active runs right now. New assignments appear here automatically.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>History</h2>
+  {% if history %}
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Result</th><th>When</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for delivery in history %}
+        <tr>
+          <td><strong>{{ delivery.order.number }}</strong></td>
+          <td><span class="badge status-{{ delivery.status }}">{{ delivery.get_status_display }}</span></td>
+          <td>{{ delivery.delivered_at|date:"M d, H:i"|default:"—" }}</td>
+          <td>{{ delivery.notes|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No completed runs yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

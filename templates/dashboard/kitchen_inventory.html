@@ -1,0 +1,69 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Ingredients &amp; stock{% endblock %}
+
+{% block dash_content %}
+{% if low_count %}
+<div class="notice notice-amber">{{ low_count }} ingredient{{ low_count|pluralize }} at or below reorder level — restock below to keep dishes available.</div>
+{% endif %}
+
+<div class="table-wrap card">
+  <table class="table">
+    <thead>
+      <tr><th>Ingredient</th><th>Stock</th><th>Reorder at</th><th>Cost / unit</th><th>Restock</th><th>Record wastage</th></tr>
+    </thead>
+    <tbody>
+      {% for ingredient in ingredients %}
+      <tr{% if ingredient.id in low_ids %} class="row-low"{% endif %}>
+        <td><strong>{{ ingredient.name }}</strong>{% if ingredient.id in low_ids %} <span class="badge badge-red">Low</span>{% endif %}</td>
+        <td>{{ ingredient.current_stock }} {{ ingredient.unit }}</td>
+        <td>{{ ingredient.reorder_level }}</td>
+        <td>Rs. {{ ingredient.cost_per_unit|floatformat:2 }}</td>
+        <td>
+          <form method="post" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="ingredient_id" value="{{ ingredient.pk }}">
+            <input type="hidden" name="action" value="restock">
+            <input type="number" name="quantity" min="0.001" step="0.001" placeholder="qty" required aria-label="Restock quantity for {{ ingredient.name }}">
+            <button class="btn btn-primary btn-sm" type="submit">Add</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" class="inline-form js-confirm" data-confirm="Record wastage for {{ ingredient.name }}? This reduces stock permanently.">
+            {% csrf_token %}
+            <input type="hidden" name="ingredient_id" value="{{ ingredient.pk }}">
+            <input type="hidden" name="action" value="wastage">
+            <input type="number" name="quantity" min="0.001" step="0.001" placeholder="qty" required aria-label="Wastage quantity for {{ ingredient.name }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Waste</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">No active ingredients.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<section class="section">
+  <h2>Recent stock movements</h2>
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>When</th><th>Ingredient</th><th>Change</th><th>Reason</th><th>Reference</th><th>By</th></tr></thead>
+      <tbody>
+        {% for movement in movements %}
+        <tr>
+          <td>{{ movement.created_at|date:"d M H:i" }}</td>
+          <td>{{ movement.ingredient.name }}</td>
+          <td class="{% if movement.delta >= 0 %}pos{% else %}neg{% endif %}">{% if movement.delta >= 0 %}+{% endif %}{{ movement.delta }} {{ movement.ingredient.unit }}</td>
+          <td>{{ movement.get_reason_display }}</td>
+          <td>{{ movement.reference|default:"—" }}</td>
+          <td>{{ movement.created_by|default:"system" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-state">No movements yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

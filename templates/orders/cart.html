@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Your Cart — Pakwan{% endblock %}
+
+{% block content %}
+<div class="pakwan-cart">
+
+  <div class="cart-heading">
+    <div>
+      <p class="cart-eyebrow">YOUR SELECTION</p>
+      <h1>Your Cart<span>.</span></h1>
+      <p class="cart-subtitle">A little something delicious is on its way.</p>
+    </div>
+    <a href="{% url 'catalog:menu' %}" class="cart-continue">← Continue shopping</a>
+  </div>
+
+  {% if totals.count %}
+  <div class="cart-layout">
+
+    <div class="cart-lines" data-cart-lines>
+      <div class="cart-items-heading">
+        <h2>Your items</h2>
+        <span>{{ totals.count }} item{{ totals.count|pluralize }}</span>
+      </div>
+
+      {% for line in totals.lines %}
+      <article class="cart-line{% if not line.is_available %} is-soldout{% endif %}" data-ref="{{ line.ref }}">
+
+        <a class="cart-product-image" href="{% url 'catalog:product_detail' line.product.pk %}">
+          <img src="{{ line.product.image_url }}" alt="{{ line.product.name }}" loading="lazy">
+        </a>
+
+        <div class="cart-line-info">
+          <p class="cart-brand">{{ line.product.brand.name }}</p>
+          <h3>{{ line.product.name }}</h3>
+
+          {% if line.options_label %}
+          <p class="cart-options">{{ line.options_label }}</p>
+          {% endif %}
+
+          <p class="cart-unit">Rs. {{ line.unit_price|floatformat:2 }} each</p>
+
+          {% if not line.is_available %}
+          <p class="cart-warning">Currently unavailable — remove this item to continue.</p>
+          {% endif %}
+        </div>
+
+        <div class="cart-line-controls">
+          <div class="stepper" data-stepper data-cart-stepper="{{ line.ref }}">
+            <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+            <input type="number" value="{{ line.qty }}" min="0" max="99" inputmode="numeric" aria-label="Quantity for {{ line.product.name }}">
+            <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+          </div>
+
+          <strong class="cart-line-total">
+            Rs. <span data-line-total>{{ line.line_total|floatformat:2 }}</span>
+          </strong>
+
+          <form method="post" action="{% url 'orders:cart_remove' %}" class="js-cart-action" data-ref="{{ line.ref }}" data-action="remove">
+            {% csrf_token %}
+            <button class="cart-remove" type="submit">Remove</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+
+      <form method="post" action="{% url 'orders:cart_clear' %}" class="js-cart-action cart-clear-form" data-action="clear">
+        {% csrf_token %}
+        <button class="cart-remove" type="submit">Clear entire cart</button>
+      </form>
+    </div>
+
+    <aside class="cart-summary" data-cart-summary>
+      <p class="cart-eyebrow">YOUR ORDER</p>
+      <h2>Order summary</h2>
+
+      <div class="cart-summary-rows">
+        <p class="sum-row">
+          <span>Subtotal (<span data-cart-count>{{ totals.count }}</span> items)</span>
+          <span>Rs. <span data-subtotal>{{ totals.subtotal|floatformat:2 }}</span></span>
+        </p>
+
+        <p class="sum-row">
+          <span>Discount{% if totals.promo %} · <span class="promo-code">{{ totals.promo.code }}</span>{% endif %}</span>
+          <span>− Rs. <span data-discount>{{ totals.discount|floatformat:2 }}</span></span>
+        </p>
+
+        <p class="sum-row">
+          <span>Delivery</span>
+          <span>Rs. <span data-delivery>{{ totals.delivery_fee|floatformat:2 }}</span></span>
+        </p>
+      </div>
+
+      <div class="cart-total-row">
+        <span>Total amount</span>
+        <strong>Rs. <span data-total>{{ totals.total|floatformat:2 }}</span></strong>
+      </div>
+
+      {% if totals.promo.free_delivery %}
+      <p class="hint">Free delivery applied with {{ totals.promo.code }}.</p>
+      {% endif %}
+
+      <div class="free-delivery" data-free-delivery>
+        {% if fd_unlocked %}
+        <p class="fdp-text fdp-done"><strong>Free delivery unlocked</strong> — nice order.</p>
+        <div class="fdp-track"><div class="fdp-fill" data-fdp-fill style="width:100%"></div></div>
+        {% else %}
+        <p class="fdp-text"><strong data-fdp-remaining>Rs. {{ fd_remaining|floatformat:0 }}</strong> away from <strong>free delivery</strong></p>
+        <div class="fdp-track"><div class="fdp-fill" data-fdp-fill style="width:{{ fd_percent }}%"></div></div>
+        {% endif %}
+      </div>
+
+      <form method="post" action="{% url 'orders:promo_apply' %}" class="promo-form js-promo-apply">
+        {% csrf_token %}
+        <label for="promoCode">Have a promo code?</label>
+        <div class="promo-input">
+          <input type="text" id="promoCode" name="code" value="{{ totals.promo_code|default:'' }}" placeholder="Enter code">
+          <button class="btn btn-dark btn-sm" type="submit">Apply</button>
+        </div>
+
+        {% if totals.promo_code %}
+        <button class="cart-remove js-promo-clear-link" formaction="{% url 'orders:promo_clear' %}" type="submit">Remove code</button>
+        {% endif %}
+      </form>
+
+      {% if user.is_authenticated %}
+      <a class="btn btn-primary btn-lg btn-block cart-checkout" href="{% url 'orders:checkout' %}">Proceed to checkout →</a>
+      {% else %}
+      <a class="btn btn-primary btn-lg btn-block cart-checkout" href="{% url 'accounts:login' %}?next=/orders/checkout/">Log in to checkout →</a>
+      <p class="hint">Your cart will be saved when you log in.</p>
+      {% endif %}
+
+      <a class="cart-back-menu" href="{% url 'catalog:menu' %}">Continue exploring the menu</a>
+    </aside>
+
+  </div>
+
+  {% else %}
+  <div class="cart-empty">
+    <div class="cart-empty-icon">✳</div>
+    <h2>Your cart is empty.</h2>
+    <p>Something delicious is waiting for you in our kitchens.</p>
+    <a href="{% url 'catalog:menu' %}" class="btn btn-primary">Explore the menu →</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% load static %}
+<script src="{% static 'js/cart.js' %}" defer></script>
+{% endblock %}

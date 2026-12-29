@@ -1,0 +1,53 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}{% if is_new %}New brand{% else %}Edit {{ brand.name }}{% endif %}{% endblock %}
+
+{% block dash_content %}
+<form method="post" class="card form-card">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-row">
+    <div class="form-field">
+      <label for="{{ form.name.id_for_label }}">Name</label>
+      {{ form.name }} {{ form.name.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.slug.id_for_label }}">Slug</label>
+      {{ form.slug }} {{ form.slug.errors }}
+      <p class="hint">Used in URLs, e.g. /brands/{{ form.slug.value|default:"momo-junction" }}/. Lowercase letters, numbers and dashes.</p>
+    </div>
+  </div>
+  <div class="form-field">
+    <label for="{{ form.tagline.id_for_label }}">Tagline</label>
+    {{ form.tagline }} {{ form.tagline.errors }}
+  </div>
+  <div class="form-field">
+    <label for="{{ form.description.id_for_label }}">Description</label>
+    {{ form.description }} {{ form.description.errors }}
+  </div>
+  <div class="form-row">
+    <div class="form-field">
+      <label for="{{ form.image_url.id_for_label }}">Image URL</label>
+      {{ form.image_url }} {{ form.image_url.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.accent_color.id_for_label }}">Accent colour</label>
+      {{ form.accent_color }} {{ form.accent_color.errors }}
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-field">
+      <label for="{{ form.sort_order.id_for_label }}">Sort order</label>
+      {{ form.sort_order }} {{ form.sort_order.errors }}
+    </div>
+    <div class="form-field choice-inline">
+      {{ form.is_active }} {{ form.is_active.label_tag }}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{% if is_new %}Create brand{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-ghost" href="{% url 'manage_brands' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

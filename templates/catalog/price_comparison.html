@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Price Comparison — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Price Comparison</p>
+  <h1>Compare Dish Prices</h1>
+  <p class="page-lead">Find the best deals across all kitchens in Kathmandu.</p>
+</div>
+
+{% if not grouped_products %}
+<div class="empty-state">
+  <svg class="empty-art" viewBox="0 0 96 72" fill="none" aria-hidden="true">
+    <path d="M2 3h6a4 4 0 014 4v14a3 3 0 01-3 3H6a3 3 0 01-3-3V6a3 3 0 013-3zm6 6h2V6H4v6z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13 15h6a2 2 0 012 2v6a2 2 0 01-2 2H7a2 2 0 01-2-2v-6a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 18h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 13a2 2 0 01-2 2h-2a2 2 0 01-2-2v-3a2 2 0 012-2h1a2 2 0 012 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 9a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2v2a2 2 0 002 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <p>No dishes found matching "{{ dish_name }}". Try searching for a different dish.</p>
+  <a href="{% url 'catalog:menu' %}" class="btn btn-primary btn-sm">Browse Menu</a>
+</div>
+{% else %}
+
+<section class="price-comparison-section section reveal">
+  <div class="section-head">
+    <h2>Price Comparison Results</h1>
+    <p class="muted">Found {{ grouped_products|length }} dish(es) matching "{{ dish_name }}"</p>
+  </div>
+  <div class="price-comparison-grid">
+    {% for dish_name, products in grouped_products.items %}
+    <div class="price-comparison-card">
+      <div class="comparison-header">
+        <span class="dish-name">{{ dish_name }}</span>
+        <span class="price-range">
+          {% with products|first as first_product %}
+          Rs. {{ products.0.price|floatformat:0 }} - {{ products|last.price|floatformat:0 }}
+          {% endwith %}
+        </span>
+      </div>
+      <div class="comparison-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Brand</th>
+              <th>Price</th>
+              <th>Category</th>
+              <th>Rating</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for product in products %}
+            <tr>
+              <td>
+                <div class="brand-cell">
+                  <span class="brand-chip">{{ product.brand.name }}</span>
+                </div>
+              </td>
+              <td class="product-price">
+                <strong>Rs. {{ product.price|floatformat:0 }}</strong>
+              </td>
+              <td class="product-category">{{ product.category.name }}</td>
+              <td class="product-rating">
+                {% if product.avg_rating %}
+                  <span class="stars-small">
+                    {% for i in "12345" %}
+                    {% if forloop.counter <= product.avg_rating|floatformat:0 %}★{% else %}☆{% endif %}
+                    {% endfor %}
+                  </span>
+                  <span class="rating-text">({{ product.review_count }})</span>
+                {% else %}
+                  <span class="text-muted">No reviews</span>
+                {% endif %}
+              </td>
+              <td class="product-action">
+                <a href="{% url 'catalog:product_detail' product.pk %}" class="btn btn-ghost btn-sm">Order Now</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.comparison-table tr').forEach(row => {
+  row.addEventListener('click', function() {
+    const link = this.querySelector('a.btn-primary, .btn-primary');
+    if (link) window.location.href = link.href;
+  });
+});
+</script>
+{% endblock %}

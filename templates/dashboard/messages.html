@@ -1,0 +1,32 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Contact messages{% endblock %}
+
+{% block dash_content %}
+<div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>From</th><th>Contact</th><th>Subject</th><th>Message</th><th>Received</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for enquiry in page_obj %}
+      <tr{% if not enquiry.is_handled %} class="row-low"{% endif %}>
+        <td><strong>{{ enquiry.name }}</strong></td>
+        <td>{{ enquiry.email }}<p class="muted">{{ enquiry.phone|default:"—" }}</p></td>
+        <td>{{ enquiry.subject|default:"General enquiry" }}</td>
+        <td class="wrap-cell">{{ enquiry.message|truncatechars:200 }}</td>
+        <td>{{ enquiry.created_at|date:"d M Y, H:i" }}</td>
+        <td>
+          <form method="post" action="{% url 'manage_message_toggle' enquiry.pk %}">
+            {% csrf_token %}
+            <span class="badge {% if enquiry.is_handled %}badge-green{% else %}badge-amber{% endif %}">{% if enquiry.is_handled %}Handled{% else %}Open{% endif %}</span>
+            <button class="btn btn-ghost btn-sm" type="submit">{% if enquiry.is_handled %}Reopen{% else %}Mark handled{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty-state">No messages yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% include "dashboard/_pagination.html" %}
+{% endblock %}

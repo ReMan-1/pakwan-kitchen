@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Our brands — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Our brands</h1>
+  <p>Five specialist kitchens under one roof — mix and match in a single cart and pay once.</p>
+</div>
+
+<div class="brand-grid">
+  {% for brand in brands %}
+  <a class="brand-card brand-card-lg" href="{% url 'catalog:brand_detail' brand.slug %}" style="--brand: {{ brand.accent_color }}">
+    <img src="{{ brand.image_url }}" alt="{{ brand.name }}" loading="lazy">
+    <div class="brand-card-body">
+      <h3>{{ brand.name }}</h3>
+      <p>{{ brand.tagline }}</p>
+      <p class="brand-count">{{ brand.dish_count|default:0 }} dish{{ brand.dish_count|pluralize:"es" }} live</p>
+    </div>
+  </a>
+  {% empty %}
+  <p class="empty-state">No brands are live right now.</p>
+  {% endfor %}
+</div>
+{% endblock %}

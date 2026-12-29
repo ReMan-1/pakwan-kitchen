@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ action }} Address — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Delivery address</p>
+  <h1>{{ action }} Address</h1>
+</div>
+
+<form method="post" class="contact-form card" novalidate>
+  {% csrf_token %}
+  {% if form.errors %}<p class="form-errors">Please correct the highlighted fields.</p>{% endif %}
+  <div class="form-field">
+    <label for="{{ form.label.id_for_label }}">Label</label>
+    {{ form.label }} {{ form.label.errors }}
+    <p class="hint">e.g. Home, Office, Parents' house</p>
+  </div>
+  <div class="form-field">
+    <label for="{{ form.name.id_for_label }}">Name</label>
+    {{ form.name }} {{ form.name.errors }}
+  </div>
+  <div class="form-field">
+    <label for="{{ form.phone.id_for_label }}">Phone</label>
+    {{ form.phone }} {{ form.phone.errors }}
+  </div>
+  <div class="form-field">
+    <label for="{{ form.address.id_for_label }}">Address</label>
+    {{ form.address }} {{ form.address.errors }}
+  </div>
+  <div class="form-field">
+    <label for="{{ form.is_default.id_for_label }}">Default address</label>
+    {{ form.is_default }} {{ form.is_default.errors }}
+    <span class="hint">Only one address can be the default.</span>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Save Address</button>
+    <a class="btn btn-ghost" href="{% url 'accounts:address_book' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

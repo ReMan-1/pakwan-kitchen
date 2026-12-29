@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} — Pakwan{% endblock %}
+
+{% block content %}
+<section class="brand-banner" style="--brand: {{ brand.accent_color }}">
+  <img src="{{ brand.image_url }}" alt="">
+  <div class="brand-banner-body">
+    <p class="eyebrow">Brand</p>
+    <h1>{{ brand.name }}</h1>
+    <p class="lead">{{ brand.tagline }}</p>
+    <p class="brand-desc">{{ brand.description }}</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head brand-head">
+    <div>
+      <p class="section-eyebrow">{{ brand.name }} · {{ products|length }} dish{{ products|length|pluralize:"es" }}</p>
+      <h2>{{ brand.name }} menu</h2>
+    </div>
+    <a href="{% url 'catalog:menu' %}?brand={{ brand.slug }}">Open in full menu <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="product-grid">
+    {% for product in products %}
+      {% include "catalog/_product_card.html" %}
+    {% empty %}
+      <p class="empty-state">This brand is restocking — no dishes available right now.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

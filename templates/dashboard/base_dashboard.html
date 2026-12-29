@@ -1,0 +1,87 @@
+﻿{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% block dash_page_title %}Pakwan Ops{% endblock %}</title>
+<script>try{if(localStorage.getItem("pakwan-theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/pakwan.css' %}?v=27">
+{% block head_extra %}{% endblock %}
+</head>
+<body class="dash">
+<div class="dash-shell">
+  <aside class="dash-sidebar">
+    <a class="dash-logo" href="{% url 'catalog:home' %}">Pakwan<span class="logo-dot">.</span><span class="dash-suffix">ops</span></a>
+    <nav class="dash-nav" aria-label="Dashboard">
+      {% if user.is_rider %}
+      <p class="nav-label">Rider</p>
+      <a href="{% url 'rider_home' %}">My runs</a>
+      {% endif %}
+      {% if user.is_kitchen_staff %}
+      <p class="nav-label">Kitchen</p>
+      <a href="{% url 'kitchen_queue' %}">Live queue</a>
+      <a href="{% url 'kitchen_inventory' %}">Ingredients</a>
+      {% endif %}
+      {% if user.is_management %}
+      <p class="nav-label">Management</p>
+      <a href="{% url 'manage_overview' %}">Overview</a>
+      <a href="{% url 'manage_orders' %}">Orders</a>
+      <a href="{% url 'dispatch_board' %}">Dispatch</a>
+      <a href="{% url 'manage_brands' %}">Brands</a>
+      <a href="{% url 'manage_products' %}">Products</a>
+      <a href="{% url 'manage_promotions' %}">Promotions</a>
+      <a href="{% url 'manage_inventory' %}">Inventory</a>
+      <a href="{% url 'manage_slots' %}">Delivery slots</a>
+      <a href="{% url 'manage_customers' %}">Customers</a>
+      <a href="{% url 'manage_staff' %}">Staff &amp; roles</a>
+      <a href="{% url 'manage_reviews' %}">Reviews</a>
+      <a href="{% url 'manage_messages' %}">Messages</a>
+      <a href="{% url 'manage_report' %}">Sales report</a>
+      {% endif %}
+    </nav>
+    <div class="dash-user">
+      <span class="avatar">{{ user.initials }}</span>
+      <div class="dash-user-meta">
+        <strong>{{ user.get_full_name|default:user.username }}</strong>
+        <p>{{ user.get_role_display }}</p>
+      </div>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button class="btn btn-ghost btn-sm" type="submit">Log out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="dash-main">
+    <header class="dash-topbar">
+      <h1>{% block dash_title %}{% endblock %}</h1>
+      <div class="topbar-actions">
+        <button class="theme-toggle" data-theme-toggle type="button" aria-label="Switch colour theme" title="Light / dark theme">
+          <svg class="ico-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12.8A8.6 8.6 0 1 1 11.2 3a6.9 6.9 0 0 0 9.8 9.8Z" fill="currentColor"/></svg>
+          <svg class="ico-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/></g></svg>
+        </button>
+        {% block dash_actions %}{% endblock %}
+      </div>
+    </header>
+
+    {% if messages %}
+    <div class="toasts toasts-dash" data-toasts>
+      {% for message in messages %}
+      <div class="toast toast-{{ message.level_tag }}">{{ message }}<button class="toast-close" aria-label="Dismiss">×</button></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="dash-content">
+      {% block dash_content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

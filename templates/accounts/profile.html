@@ -1,0 +1,183 @@
+
+{% extends "base.html" %}
+{% block title %}My profile — Pakwan{% endblock %}
+
+{% block content %}
+<div class="profile-layout">
+  <aside class="profile-sidebar">
+    <nav class="profile-nav">
+      <a href="{% url 'accounts:profile' %}" class="profile-nav-link active">Profile</a>
+      <a href="{% url 'accounts:address_book' %}" class="profile-nav-link">Address book</a>
+      <a href="{% url 'accounts:referral' %}" class="profile-nav-link">Referral</a>
+    </nav>
+  </aside>
+
+  <div class="profile-main">
+    <div class="page-head">
+      <h1>My account</h1>
+      <p>Manage your personal information, preferences and security.</p>
+    </div>
+
+    
+<section class="profile-hero card">
+  <div class="profile-avatar">
+    {% if user.profile_picture %}
+      <img src="{{ user.profile_picture.url }}" alt="Profile picture">
+    {% else %}
+      <span>{{ user.initials }}</span>
+    {% endif %}
+  </div>
+
+  <div class="profile-hero-info">
+    <h2>{{ user.get_full_name|default:user.username }}</h2>
+    <p>{{ user.email }}</p>
+    <span class="profile-member-label">{{ user.get_role_display }}</span>
+  </div>
+
+  <form method="post" action="{% url 'accounts:logout' %}" class="profile-logout-form">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-ghost profile-logout-btn">
+      Logout
+    </button>
+  </form>
+</section>
+
+    <div class="profile-stats">
+      <div class="kpi">
+        <p class="kpi-value">{{ order_count }}</p>
+        <p class="kpi-label">Orders placed</p>
+      </div>
+      <div class="kpi">
+        <p class="kpi-value">Rs. {{ lifetime_total|floatformat:0 }}</p>
+        <p class="kpi-label">Lifetime value</p>
+      </div>
+      <div class="kpi">
+        <p class="kpi-value">{{ user.loyalty_points }}</p>
+        <p class="kpi-label">Loyalty points</p>
+      </div>
+      <div class="kpi">
+        <p class="kpi-value">{{ user.loyalty_level_display }}</p>
+        <p class="kpi-label">Reward level</p>
+      </div>
+    </div>
+
+    <div class="profile-grid">
+      <form method="post" enctype="multipart/form-data" class="card profile-form">
+        {% csrf_token %}
+        <h2>Personal information</h2>
+        <p class="profile-card-description">Keep your account details up to date.</p>
+
+        {% if form.errors %}
+          <p class="form-errors">Please correct the highlighted fields.</p>
+        {% endif %}
+
+        <div class="profile-picture-field">
+          <div class="profile-avatar profile-avatar-edit">
+            {% if user.profile_picture %}
+              <img src="{{ user.profile_picture.url }}" alt="Current profile picture">
+            {% else %}
+              <span>{{ user.initials }}</span>
+            {% endif %}
+          </div>
+          <div class="profile-picture-control">
+            <label for="{{ form.profile_picture.id_for_label }}">Profile picture</label>
+            {{ form.profile_picture }}
+            {{ form.profile_picture.errors }}
+            <p class="hint">Choose an image from your device. You can also clear the current picture.</p>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="{{ form.first_name.id_for_label }}">First name</label>
+            {{ form.first_name }}
+            {{ form.first_name.errors }}
+          </div>
+          <div class="form-field">
+            <label for="{{ form.last_name.id_for_label }}">Last name</label>
+            {{ form.last_name }}
+            {{ form.last_name.errors }}
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.email.id_for_label }}">Email address</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="{{ form.phone.id_for_label }}">Phone number</label>
+            {{ form.phone }}
+            {{ form.phone.errors }}
+          </div>
+          <div class="form-field">
+            <label for="{{ form.address.id_for_label }}">Delivery address</label>
+            {{ form.address }}
+            {{ form.address.errors }}
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit">Save changes</button>
+      </form>
+
+      <form method="post" class="card password-form" action="{% url 'accounts:change_password' %}">
+        {% csrf_token %}
+        <h2>Security</h2>
+        <p class="profile-card-description">Keep your account secure with a strong password.</p>
+
+        {% if pwd_form.errors %}
+          <p class="form-errors">Please correct the highlighted fields.</p>
+        {% endif %}
+
+        <div class="form-field">
+          <label for="{{ pwd_form.current_password.id_for_label }}">Current password</label>
+          {{ pwd_form.current_password }}
+          {{ pwd_form.current_password.errors }}
+        </div>
+        <div class="form-field">
+          <label for="{{ pwd_form.new_password1.id_for_label }}">New password</label>
+          {{ pwd_form.new_password1 }}
+          {{ pwd_form.new_password1.errors }}
+          <p class="hint">At least 8 characters.</p>
+        </div>
+        <div class="form-field">
+          <label for="{{ pwd_form.new_password2.id_for_label }}">Confirm new password</label>
+          {{ pwd_form.new_password2 }}
+          {{ pwd_form.new_password2.errors }}
+        </div>
+
+        <button class="btn btn-dark" type="submit">Update password</button>
+      </form>
+    </div>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>Recent orders</h2>
+        <a href="{% url 'orders:my_orders' %}">All orders</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Order</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for order in orders %}
+            <tr>
+              <td><strong>{{ order.number }}</strong></td>
+              <td>{{ order.created_at|date:"d M Y, H:i" }}</td>
+              <td>Rs. {{ order.total|floatformat:2 }}</td>
+              <td><span class="badge status-{{ order.status }}">{{ order.get_status_display }}</span></td>
+              <td><a class="btn btn-ghost btn-sm" href="{% url 'orders:tracking' order.number %}">Track</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="empty-state">No orders yet — <a href="{% url 'catalog:menu' %}">start with the menu</a>.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

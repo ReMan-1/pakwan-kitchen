@@ -1,0 +1,320 @@
+
+{% extends "base.html" %}
+
+{% block title %}eSewa Demo Payment | Pakwan{% endblock %}
+
+{% block content %}
+<style>
+.demo-page {
+    max-width: 540px;
+    margin: 25px auto 50px;
+    padding: 0 14px;
+    color: #202820;
+    font-family: Arial, sans-serif;
+}
+.demo-header {
+    background: #159b25;
+    color: white;
+    padding: 28px 22px 75px;
+    border-radius: 18px 18px 35px 35px;
+}
+.demo-header small {
+    letter-spacing: 1.5px;
+    font-weight: 700;
+}
+.demo-header h1 {
+    font-size: 27px;
+    margin: 15px 0 5px;
+}
+.demo-header p {
+    margin: 0;
+    opacity: .9;
+}
+.demo-card {
+    position: relative;
+    margin: -45px 5px 20px;
+    padding: 22px;
+    background: white;
+    border-radius: 17px;
+    box-shadow: 0 5px 24px #00000012;
+}
+.demo-balance {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+.demo-balance span {
+    color: #777;
+    font-size: 13px;
+}
+.demo-balance strong {
+    display: block;
+    font-size: 24px;
+    margin-top: 5px;
+}
+.demo-order {
+    text-align: right;
+    font-size: 13px;
+    color: #777;
+}
+.demo-divider {
+    height: 1px;
+    background: #eee;
+    margin: 20px 0;
+}
+.demo-services {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    gap: 15px;
+}
+.demo-service {
+    font-size: 13px;
+    color: #444;
+}
+.demo-service span {
+    display: block;
+    color: #159b25;
+    font-size: 25px;
+    margin-bottom: 5px;
+}
+.demo-panel {
+    background: white;
+    padding: 24px 20px;
+    margin: 18px 5px;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px #0000000d;
+    text-align: center;
+}
+.demo-panel h2 {
+    font-size: 20px;
+    margin: 0 0 8px;
+}
+.demo-panel > p {
+    font-size: 13px;
+    color: #777;
+}
+.demo-qr {
+    width: 210px;
+    height: 210px;
+    box-sizing: border-box;
+    padding: 14px;
+    margin: 22px auto;
+    display: grid;
+    grid-template-columns: repeat(29, 1fr);
+    grid-template-rows: repeat(29, 1fr);
+    gap: 1px;
+    background: white;
+    border: 1px solid #e5e5e5;
+    border-radius: 5px;
+}
+.demo-qr span {
+    background: transparent;
+}
+.demo-qr span.on {
+    background: #17231a;
+}
+.demo-warning {
+    background: #f0f8ef;
+    color: #287b32;
+    border-radius: 9px;
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: left;
+    margin: 18px 0;
+}
+.demo-form {
+    text-align: left;
+    margin-top: 22px;
+}
+.demo-form label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 9px;
+}
+.demo-form input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 15px;
+    border: 1px solid #ddd;
+    border-radius: 9px;
+    font-size: 17px;
+    outline-color: #159b25;
+}
+.demo-form button {
+    width: 100%;
+    padding: 16px;
+    margin-top: 17px;
+    border: none;
+    border-radius: 9px;
+    background: #159b25;
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.demo-form button:hover {
+    background: #10851e;
+}
+.demo-cancel {
+    display: block;
+    text-align: center;
+    margin-top: 18px;
+    color: #777;
+    text-decoration: none;
+    font-size: 14px;
+}
+.demo-footer {
+    text-align: center;
+    font-size: 11px;
+    color: #999;
+    padding: 15px;
+}
+@media(max-width: 420px) {
+    .demo-header h1 { font-size: 23px; }
+    .demo-card { padding: 18px; }
+}
+</style>
+
+<div class="demo-page">
+
+    <header class="demo-header">
+        <small>PAKWAN PAYMENT</small>
+        <h1>Scan & Pay</h1>
+        <p>Secure payment experience</p>
+    </header>
+
+    <section class="demo-card">
+        <div class="demo-balance">
+            <div>
+                <span>Amount to Pay</span>
+                <strong>NPR {{ payment.amount|floatformat:2 }}</strong>
+            </div>
+            <div class="demo-order">
+                Order
+                <strong>#{{ order.number }}</strong>
+            </div>
+        </div>
+
+        <div class="demo-divider"></div>
+
+        <div class="demo-services">
+            <div class="demo-service">
+                <span>▣</span>
+                Scan & Pay
+            </div>
+            <div class="demo-service">
+                <span>↗</span>
+                Transfer
+            </div>
+            <div class="demo-service">
+                <span>✓</span>
+                Payment
+            </div>
+        </div>
+    </section>
+
+    <section class="demo-panel">
+        <h2>Pay with eSewa</h2>
+        <p> QR representation</p>
+
+        <div class="demo-qr" id="demo-qr"></div>
+
+        <div class="demo-warning">
+            <strong>College Project </strong><br>
+            This QR-style graphic is decorative and cannot be scanned.
+            No real eSewa transaction or money transfer takes place.
+        </div>
+
+        <form class="demo-form" method="post"
+              action="{% url 'orders:demo_payment_confirm' order.number %}">
+            {% csrf_token %}
+
+            <label for="amount">Enter payment amount (NPR)</label>
+            <input
+                id="amount"
+                name="amount"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="Enter exact amount"
+                required
+            >
+
+            <button type="submit">Confirm Payment</button>
+        </form>
+
+        <a class="demo-cancel"
+           href="{% url 'orders:tracking' order.number %}">
+            Cancel payment
+        </a>
+    </section>
+
+    <div class="demo-footer">
+        PAKWAN · SIMULATED PAYMENT GATEWAY · NO REAL MONEY
+    </div>
+
+</div>
+
+<script>
+(function () {
+    const qr = document.getElementById("demo-qr");
+    if (!qr) return;
+
+    const size = 29;
+
+    function finder(x, y, ox, oy) {
+        const dx = x - ox;
+        const dy = y - oy;
+
+        if (dx < -1 || dx > 7 || dy < -1 || dy > 7) {
+            return null;
+        }
+
+        if (dx < 0 || dx > 6 || dy < 0 || dy > 6) {
+            return false;
+        }
+
+        return dx === 0 || dx === 6 ||
+               dy === 0 || dy === 6 ||
+               (dx >= 2 && dx <= 4 &&
+                dy >= 2 && dy <= 4);
+    }
+
+    for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+            let value = null;
+
+            const positions = [
+                [0, 0],
+                [22, 0],
+                [0, 22]
+            ];
+
+            for (const [ox, oy] of positions) {
+                const result = finder(x, y, ox, oy);
+                if (result !== null) {
+                    value = result;
+                    break;
+                }
+            }
+
+            if (value === null) {
+                const seed = Math.sin(
+                    x * 127.1 + y * 311.7
+                ) * 43758.5453;
+
+                value = (seed - Math.floor(seed)) > 0.49;
+            }
+
+            const cell = document.createElement("span");
+            if (value) cell.className = "on";
+            qr.appendChild(cell);
+        }
+    }
+})();
+</script>
+{% endblock %}

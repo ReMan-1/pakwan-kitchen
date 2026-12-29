@@ -1,0 +1,84 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Sales report{% endblock %}
+
+{% block dash_actions %}
+<a class="btn btn-primary btn-sm" href="{{ csv_url }}">Download CSV</a>
+{% endblock %}
+
+{% block dash_content %}
+<form method="get" class="filter-bar">
+  <div class="form-field">
+    <label for="{{ form.date_from.id_for_label }}">From</label>
+    {{ form.date_from }} {{ form.date_from.errors }}
+  </div>
+  <div class="form-field">
+    <label for="{{ form.date_to.id_for_label }}">To</label>
+    {{ form.date_to }} {{ form.date_to.errors }}
+  </div>
+  <button class="btn btn-dark btn-sm" type="submit">Run report</button>
+</form>
+
+<div class="kpi-grid four">
+  <div class="kpi card"><p class="kpi-value">Rs. {{ data.revenue|floatformat:0 }}</p><p class="kpi-label">Revenue (delivered)</p></div>
+  <div class="kpi card"><p class="kpi-value">{{ data.placed }}</p><p class="kpi-label">Orders placed</p></div>
+  <div class="kpi card"><p class="kpi-value">{{ data.delivered }}</p><p class="kpi-label">Orders delivered</p></div>
+  <div class="kpi card"><p class="kpi-value">{{ data.cancelled }}</p><p class="kpi-label">Orders cancelled</p></div>
+  <div class="kpi card"><p class="kpi-value">Rs. {{ data.avg_order|floatformat:0 }}</p><p class="kpi-label">Average order value</p></div>
+</div>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Daily breakdown</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Date</th><th>Placed</th><th>Delivered</th><th>Cancelled</th><th>Revenue</th></tr></thead>
+        <tbody>
+          {% for day in data.days %}
+          <tr>
+            <td>{{ day.date|date:"D d M" }}</td>
+            <td>{{ day.placed }}</td>
+            <td>{{ day.delivered }}</td>
+            <td>{{ day.cancelled }}</td>
+            <td>Rs. {{ day.revenue|floatformat:0 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>By payment method (collected)</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Method</th><th>Payments</th><th>Amount</th></tr></thead>
+        <tbody>
+          {% for row in data.by_method %}
+          <tr>
+            <td>{{ row.method|capfirst }}</td>
+            <td>{{ row.count }}</td>
+            <td>Rs. {{ row.collected|floatformat:0 }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="3" class="empty-state">No collected payments in this range.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h2>By brand</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Brand</th><th>Qty</th><th>Revenue</th></tr></thead>
+        <tbody>
+          {% for row in data.by_brand %}
+          <tr><td>{{ row.product__brand__name }}</td><td>{{ row.qty }}</td><td>Rs. {{ row.revenue|floatformat:0 }}</td></tr>
+          {% empty %}
+          <tr><td colspan="3" class="empty-state">No delivered sales in this range.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

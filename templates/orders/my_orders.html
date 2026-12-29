@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}My orders — Pakwan{% endblock %}
+
+{% block content %}
+<div class="pakwan-my-orders">
+
+  <div class="page-head">
+    <p class="section-eyebrow">YOUR ORDER HISTORY</p>
+    <h1>My orders</h1>
+    <p>Track your orders, check payments and reorder your favourites.</p>
+  </div>
+
+  <div class="orders-list">
+    {% for order in orders %}
+    <article class="order-row card">
+
+      <div class="order-row-main">
+        <strong class="order-number">{{ order.number }}</strong>
+        <p class="muted">{{ order.created_at|date:"d M Y, H:i" }} · {{ order.get_order_type_display }}</p>
+        {% if order.slot %}
+        <p class="muted">Window: {{ order.slot }}</p>
+        {% endif %}
+      </div>
+
+      <div class="order-row-badges">
+        <span class="badge status-{{ order.status }}">{{ order.get_status_display }}</span>
+        {% if order.payment %}
+        <span class="badge pay-{{ order.payment.status }}">
+          {{ order.payment.get_method_display }} · {{ order.payment.get_status_display }}
+        </span>
+        {% endif %}
+      </div>
+
+      <strong class="order-total">Rs. {{ order.total|floatformat:2 }}</strong>
+
+      <div class="order-row-actions">
+        <form method="post" action="{% url 'orders:order_again' order.number %}">
+          {% csrf_token %}
+          <button class="btn btn-primary btn-sm" type="submit">Order again</button>
+        </form>
+
+        <a class="btn btn-ghost btn-sm" href="{% url 'orders:tracking' order.number %}">Track</a>
+
+        {% if order.status == "delivered" %}
+        <a class="btn btn-ghost btn-sm" href="{% url 'orders:print_receipt' order.number %}">Receipt</a>
+        {% endif %}
+
+        {% if order.status == "new" or order.status == "accepted" or order.status == "preparing" %}
+        <form method="post" action="{% url 'orders:cancel_order' order.number %}" class="inline-form js-confirm" data-confirm="Cancel this order? Any reserved stock will be returned.">
+          {% csrf_token %}
+          <button class="btn btn-ghost btn-sm btn-red" type="submit">Cancel</button>
+        </form>
+        {% endif %}
+
+        {% if order.payment and order.payment.status == "failed" and order.payment.method != "cod" %}
+          {% if order.payment.method == "esewa" %}
+          <a class="btn btn-primary btn-sm" href="{% url 'orders:esewa_initiate' order.number %}">Retry payment</a>
+          {% else %}
+          <a class="btn btn-primary btn-sm" href="{% url 'orders:khalti_initiate' order.number %}">Retry payment</a>
+          {% endif %}
+        {% endif %}
+      </div>
+
+    </article>
+    {% empty %}
+    <div class="empty-state">
+      <p>No orders yet — <a href="{% url 'catalog:menu' %}">your first feast is a click away</a>.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}
+```

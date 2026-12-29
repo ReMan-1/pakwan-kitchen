@@ -1,0 +1,36 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Promotions{% endblock %}
+
+{% block dash_actions %}
+<a class="btn btn-primary btn-sm" href="{% url 'manage_promotion_create' %}">New promo code</a>
+{% endblock %}
+
+{% block dash_content %}
+<div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th>Code</th><th>Name</th><th>Discount</th><th>Min subtotal</th><th>Used</th><th>Window</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for promo in promotions %}
+      <tr>
+        <td><span class="promo-code">{{ promo.code }}</span></td>
+        <td>{{ promo.name }}{% if promo.free_delivery %} <span class="badge badge-amber">Free delivery</span>{% endif %}</td>
+        <td>{% if promo.discount_type == "percent" %}{{ promo.discount_value|floatformat:0 }}%{% else %}Rs. {{ promo.discount_value|floatformat:0 }}{% endif %}{% if promo.max_discount %} <span class="muted">(max {{ promo.max_discount|floatformat:0 }})</span>{% endif %}</td>
+        <td>{% if promo.min_subtotal %}Rs. {{ promo.min_subtotal|floatformat:0 }}{% else %}—{% endif %}</td>
+        <td>{{ promo.times_used }}{% if promo.usage_limit %}/{{ promo.usage_limit }}{% endif %}</td>
+        <td>{{ promo.valid_from|date:"d M"|default:"—" }} – {{ promo.valid_to|date:"d M"|default:"—" }}</td>
+        <td><span class="badge {% if promo.is_active %}badge-green{% else %}badge-red{% endif %}">{% if promo.is_active %}Active{% else %}Paused{% endif %}</span></td>
+        <td class="row-actions">
+          <a class="btn btn-ghost btn-sm" href="{% url 'manage_promotion_edit' promo.pk %}">Edit</a>
+          <form method="post" action="{% url 'manage_promotion_toggle' promo.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-sm" type="submit">{% if promo.is_active %}Pause{% else %}Activate{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8" class="empty-state">No promo codes yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Review {{ item.product_name }} — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Rate your dish</p>
+  <h1>Review {{ item.product_name }}</h1>
+  <p class="muted">{{ order.brand_name }} · {{ order.number }}</p>
+</div>
+
+<form method="post" class="contact-form card" novalidate>
+  {% csrf_token %}
+  <div class="form-field">
+    <label>Your rating</label>
+    <div class="rating-stars" role="radiogroup" aria-label="Rating">
+      <input type="radio" name="rating" value="5" id="star5"><label for="star5" class="star">★</label>
+      <input type="radio" name="rating" value="4" id="star4"><label for="star4" class="star">★</label>
+      <input type="radio" name="rating" value="3" id="star3"><label for="star3" class="star">★</label>
+      <input type="radio" name="rating" value="2" id="star2"><label for="star2" class="star">★</label>
+      <input type="radio" name="rating" value="1" id="star1"><label for="star1" class="star">★</label>
+    </div>
+  </div>
+  <div class="form-field">
+    <label for="id_comment">Comment (optional)</label>
+    <textarea id="id_comment" name="comment" rows="4" placeholder="Tell us what you thought…"></textarea>
+  </div>
+  <div class="form-field">
+    <label for="id_photo_url">Food photo URL (optional)</label>
+    <input type="url" id="id_photo_url" name="photo_url" placeholder="https://example.com/photo.jpg">
+    <p class="hint">Paste a link to a photo of your food (Imgur, Google Photos, etc.)</p>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Submit Review</button>
+    <a class="btn btn-ghost" href="{% url 'orders:tracking' order.number %}">Skip</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block head_extra %}
+<style>
+.rating-stars {
+  display: flex; flex-direction: row-reverse; gap: .25rem; align-items: center;
+}
+.rating-stars input { display: none; }
+.rating-stars .star {
+  font-size: 1.5rem; color: #ccc; cursor: pointer;
+}
+.rating-stars .star:hover,
+.rating-stars .star:hover ~ .star,
+.rating-stars input:checked ~ .star {
+  color: var(--lime);
+}
+</style>
+{% endblock %}

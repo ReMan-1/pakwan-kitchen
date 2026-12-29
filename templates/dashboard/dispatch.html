@@ -1,0 +1,135 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% load static %}
+{% block dash_title %}Dispatch board{% endblock %}
+
+{% block head_extra %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+
+{% block dash_actions %}
+<span class="muted">{{ active_deliveries|length }} active · {{ unassigned|length }} waiting</span>
+{% endblock %}
+
+{% block dash_content %}
+<section class="card dispatch-map-card">
+  <div class="dispatch-map-head">
+    <div>
+      <h2>Live rider map</h2>
+      <p class="muted">Every active run, refreshed every 15 s. Dots appear only while a rider's console shares its location.</p>
+    </div>
+    <span class="live-count-chip" data-live-count>—</span>
+  </div>
+  <div id="dispatch-map" class="kitchen-map"
+       data-positions-url="{% url 'dispatch_positions' %}"
+       role="img" aria-label="Map of active rider positions">
+    <div class="map-fallback">
+      <strong>Live rider map</strong>
+      <em>Map loads when you're online.</em>
+    </div>
+  </div>
+  <p class="fine" data-live-empty>No riders are sharing location right now — positions appear the moment a rider taps “Start sharing” in their console.</p>
+</section>
+
+<section class="section">
+  <h2>Awaiting a rider</h2>
+  {% if unassigned %}
+  <div class="rider-board">
+    {% for order in unassigned %}
+    <article class="card rider-card">
+      <header class="rider-card-head">
+        <div>
+          <strong class="order-number">{{ order.number }}</strong>
+          <a class="btn btn-ghost btn-sm" href="{% url 'manage_order_detail' order.pk %}">Details</a>
+        </div>
+        <span class="muted">Dispatched {{ order.updated_at|date:"H:i" }}</span>
+      </header>
+      <dl class="rider-facts">
+        <div><dt>Customer</dt><dd>{{ order.customer_name }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ order.phone }}</dd></div>
+        <div><dt>Address</dt><dd>{{ order.delivery_address|default:"Address not provided" }}</dd></div>
+        {% if order.slot %}<div><dt>Slot</dt><dd>{{ order.slot }}</dd></div>{% endif %}
+      </dl>
+      <ul class="rider-items">
+        {% for item in order.items.all %}
+        <li>{{ item.quantity }} × {{ item.product_name }}</li>
+        {% endfor %}
+      </ul>
+      <footer class="rider-card-foot">
+        <span class="muted">Rs {{ order.total }}{% if order.payment %} · {{ order.payment.get_method_display }}{% endif %}</span>
+        <form method="post" action="{% url 'dispatch_assign' order.pk %}" class="inline-form">
+          {% csrf_token %}
+          <select name="rider_id" aria-label="Rider for {{ order.number }}" required>
+            <option value="">Choose rider…</option>
+            {% for rider in riders %}
+            <option value="{{ rider.pk }}">{{ rider.get_full_name|default:rider.username }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-primary btn-sm" type="submit">Assign</button>
+        </form>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Every dispatched order has a rider on it.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Active deliveries</h2>
+  {% if active_deliveries %}
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Rider</th><th>Status</th><th>Assigned</th><th>Address</th><th></th></tr></thead>
+      <tbody>
+        {% for delivery in active_deliveries %}
+        <tr>
+          <td><strong>{{ delivery.order.number }}</strong></td>
+          <td>{{ delivery.rider.get_full_name|default:delivery.rider.username }}</td>
+          <td><span class="badge status-{{ delivery.status }}">{{ delivery.get_status_display }}</span></td>
+          <td>{{ delivery.assigned_at|date:"H:i" }}</td>
+          <td>{{ delivery.order.delivery_address|default:"Address not provided" }}</td>
+          <td>
+            {% if delivery.status == "picked_up" %}<span class="muted">Out for delivery</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No deliveries are out right now.</p>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2>Recent outcomes</h2>
+  {% if recent %}
+  <div class="table-wrap card">
+    <table class="table">
+      <thead><tr><th>Order</th><th>Rider</th><th>Result</th><th>When</th><th>Notes</th></tr></thead>
+      <tbody>
+        {% for delivery in recent %}
+        <tr>
+          <td><strong>{{ delivery.order.number }}</strong></td>
+          <td>{{ delivery.rider.get_full_name|default:delivery.rider.username }}</td>
+          <td><span class="badge status-{{ delivery.status }}">{{ delivery.get_status_display }}</span></td>
+          <td>{{ delivery.delivered_at|date:"M d, H:i"|default:delivery.assigned_at|date:"M d, H:i" }}</td>
+          <td>{{ delivery.notes|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No completed deliveries yet.</p>
+  {% endif %}
+</section>
+
+{% if not riders %}
+<div class="notice">No active rider accounts yet — create one under <a href="{% url 'manage_staff' %}">Staff &amp; roles</a>.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/dispatch-map.js' %}" defer></script>
+{% endblock %}

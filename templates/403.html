@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Access denied — Pakwan{% endblock %}
+
+{% block content %}
+<div class="success-wrap">
+  <div class="success-icon icon-red" aria-hidden="true">403</div>
+  <h1>Access denied</h1>
+  <p class="lead">Your role does not have permission to open this area. If you believe this is a mistake, contact your manager.</p>
+  <div class="hero-cta">
+    <a class="btn btn-primary btn-lg" href="{% url 'catalog:home' %}">Back to the menu</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'accounts:profile' %}">My account</a>
+  </div>
+</div>
+{% endblock %}

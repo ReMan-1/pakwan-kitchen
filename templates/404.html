@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Page not found — Pakwan{% endblock %}
+
+{% block content %}
+<div class="success-wrap">
+  <div class="success-icon icon-red" aria-hidden="true">404</div>
+  <h1>Page not found</h1>
+  <p class="lead">The dish, order or page you're looking for has moved or never existed.</p>
+  <div class="hero-cta">
+    <a class="btn btn-primary btn-lg" href="{% url 'catalog:menu' %}">Browse the menu</a>
+    <a class="btn btn-ghost btn-lg" href="{% url 'catalog:home' %}">Go home</a>
+  </div>
+</div>
+{% endblock %}

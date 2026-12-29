@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Redirecting to eSewa… — Pakwan{% endblock %}
+
+{% block content %}
+<div class="success-wrap">
+  <h1>Redirecting to eSewa…</h1>
+  <p class="lead">Order <strong>{{ order.number }}</strong> · amount Rs. {{ order.total|floatformat:2 }}</p>
+  <form id="esewaForm" method="post" action="{{ esewa.endpoint }}">
+    {% for name, value in esewa.fields.items %}
+    <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Continue to eSewa</button>
+  </form>
+  <p class="hint">Your payment is signed by the server and verified by signature when you return — the page cannot fake a confirmation.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.addEventListener("load", function () {
+    const form = document.getElementById("esewaForm");
+    console.log("Submitting eSewa form...");
+    form.submit();
+});
+</script>
+{% endblock %}

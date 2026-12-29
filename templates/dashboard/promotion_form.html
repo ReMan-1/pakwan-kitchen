@@ -1,0 +1,72 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}{% if is_new %}New promo code{% else %}Edit {{ promo.code }}{% endif %}{% endblock %}
+
+{% block dash_content %}
+<form method="post" class="card form-card">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-row">
+    <div class="form-field">
+      <label for="{{ form.code.id_for_label }}">Code (customers type this)</label>
+      {{ form.code }} {{ form.code.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.name.id_for_label }}">Internal name</label>
+      {{ form.name }} {{ form.name.errors }}
+    </div>
+  </div>
+  <div class="form-field">
+    <label for="{{ form.description.id_for_label }}">Customer-facing description</label>
+    {{ form.description }} {{ form.description.errors }}
+  </div>
+
+  <div class="form-row three">
+    <div class="form-field">
+      <label for="{{ form.discount_type.id_for_label }}">Discount type</label>
+      {{ form.discount_type }} {{ form.discount_type.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.discount_value.id_for_label }}">Value (NPR or %)</label>
+      {{ form.discount_value }} {{ form.discount_value.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.max_discount.id_for_label }}">Max discount (optional)</label>
+      {{ form.max_discount }} {{ form.max_discount.errors }}
+    </div>
+  </div>
+
+  <div class="form-row three">
+    <div class="form-field">
+      <label for="{{ form.min_subtotal.id_for_label }}">Min subtotal (NPR)</label>
+      {{ form.min_subtotal }} {{ form.min_subtotal.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.usage_limit.id_for_label }}">Usage limit (blank = unlimited)</label>
+      {{ form.usage_limit }} {{ form.usage_limit.errors }}
+    </div>
+    <div class="form-field choice-inline">
+      {{ form.free_delivery }} {{ form.free_delivery.label_tag }}
+    </div>
+  </div>
+
+  <div class="form-row three">
+    <div class="form-field">
+      <label for="{{ form.valid_from.id_for_label }}">Valid from</label>
+      {{ form.valid_from }} {{ form.valid_from.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.valid_to.id_for_label }}">Valid to</label>
+      {{ form.valid_to }} {{ form.valid_to.errors }}
+    </div>
+    <div class="form-field choice-inline">
+      {{ form.is_active }} {{ form.is_active.label_tag }}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{% if is_new %}Create promo{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-ghost" href="{% url 'manage_promotions' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

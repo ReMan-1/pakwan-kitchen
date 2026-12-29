@@ -1,0 +1,87 @@
+
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ heading|default:"Full menu" }} — Pakwan{% endblock %}
+
+{% block content %}
+<div class="bolt-menu-page">
+  <div class="bolt-menu-header">
+    <h1>{{ heading|default:"Full menu" }}</h1>
+    <p>{{ products|length }} dish{{ products|length|pluralize:"es" }}{% if current.q %} for “{{ current.q }}”{% endif %}</p>
+  </div>
+
+  <div class="bolt-category-chips">
+    <h3 class="bolt-chip-section-title">Categories</h3>
+    <div class="bolt-chip-scroll">
+      <a class="bolt-chip{% if not current.category %} active{% endif %}" href="{% url 'catalog:menu' %}{% if current.brand %}?brand={{ current.brand }}{% endif %}{% if current.q %}&q={{ current.q }}{% endif %}">All</a>
+      {% for category in categories %}
+      <a class="bolt-chip{% if current.category == category.slug %} active{% endif %}" href="{% url 'catalog:menu' %}?category={{ category.slug }}{% if current.brand %}&brand={{ current.brand }}{% endif %}{% if current.q %}&q={{ current.q }}{% endif %}">{{ category.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="bolt-diet-filter">
+    <select class="bolt-diet-select" onchange="if(this.value)location.href=this.value">
+      <option value="{% url 'catalog:menu' %}{% if current.brand %}?brand={{ current.brand }}{% endif %}{% if current.q %}&q={{ current.q }}{% endif %}">All diets</option>
+      <option value="{% url 'catalog:menu' %}{% if current.brand %}?brand={{ current.brand }}{% endif %}&veg=veg{% if current.q %}&q={{ current.q }}{% endif %}">Veg only</option>
+      <option value="{% url 'catalog:menu' %}{% if current.brand %}?brand={{ current.brand }}{% endif %}&veg=nonveg{% if current.q %}&q={{ current.q }}{% endif %}">Non-veg only</option>
+    </select>
+  </div>
+
+  <div class="bolt-products">
+    {% if brands_with_products and current.grouped != "0" %}
+    <div class="bolt-menu-sections">
+      {% for brand_section in brands_with_products %}
+      <section class="bolt-brand-section" id="brand-{{ brand_section.brand.slug }}">
+        <div class="bolt-brand-head">
+          <div class="bolt-brand-info">
+            <span class="bolt-brand-dot" style="--brand: {{ brand_section.brand.accent_color }}"></span>
+            <h2 class="bolt-brand-title">{{ brand_section.brand.name }}</h2>
+            <span class="bolt-brand-count">{{ brand_section.dish_count }} dishes</span>
+          </div>
+          <a href="{% url 'catalog:brand_detail' brand_section.brand.slug %}" class="bolt-brand-link">View all →</a>
+        </div>
+
+        {% for cat_section in brand_section.categories %}
+        <div class="bolt-category-section">
+          <h3 class="bolt-category-title">{{ cat_section.category.name }}</h3>
+          <div class="bolt-product-grid">
+            {% for product in cat_section.products %}
+            {% include "catalog/_menu_item_card.html" with product=product %}
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="bolt-product-grid">
+      {% for product in products %}
+      {% include "catalog/_menu_item_card.html" with product=product %}
+      {% empty %}
+      <p class="bolt-empty-state">No dishes match these filters. <a href="{% url 'catalog:menu' %}">Clear filters</a>.</p>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script src="{% static 'js/menu-cart.js' %}" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".bolt-chip-scroll").forEach(function (bar) {
+    bar.addEventListener("wheel", function (event) {
+      if (bar.scrollWidth <= bar.clientWidth) return;
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+        event.preventDefault();
+        bar.scrollLeft += event.deltaY;
+      }
+    }, { passive: false });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,185 @@
+
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}Order {{ order.number }}{% endblock %}
+
+{% block dash_actions %}
+<a class="btn btn-ghost btn-sm" href="{% url 'manage_orders' %}">← All orders</a>
+{% endblock %}
+
+{% block dash_content %}
+<div class="pakwan-order-detail">
+
+  <div class="order-detail-heading">
+    <div>
+      <p class="detail-eyebrow">ORDER MANAGEMENT</p>
+      <h1>Order {{ order.number }}</h1>
+      <p>Review items, update progress and manage delivery.</p>
+    </div>
+    <span class="badge badge-lg status-{{ order.status }}">{{ order.get_status_display }}</span>
+  </div>
+
+  <div class="track-grid">
+
+    <div class="track-main">
+
+      <section class="card detail-card">
+        <div class="detail-card-heading">
+          <h2>Order items</h2>
+          <span>{{ items|length }} products</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table detail-table">
+            <thead>
+              <tr><th>Dish</th><th>Options</th><th>Qty</th><th>Unit price</th><th>Total</th></tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <td>
+                  <strong>{{ item.product_name }}</strong>
+                  <p class="muted">{{ item.brand_name }}</p>
+                </td>
+                <td>{{ item.options_text|default:"—" }}</td>
+                <td>{{ item.quantity }}</td>
+                <td>Rs. {{ item.unit_price|floatformat:2 }}</td>
+                <td><strong>Rs. {{ item.line_total|floatformat:2 }}</strong></td>
+              </tr>
+              {% endfor %}
+
+              <tr><td colspan="4">Subtotal</td><td class="num">Rs. {{ order.subtotal|floatformat:2 }}</td></tr>
+              {% if order.discount_amount %}
+              <tr><td colspan="4">Discount{% if order.promo %} ({{ order.promo.code }}){% endif %}</td><td class="num">− Rs. {{ order.discount_amount|floatformat:2 }}</td></tr>
+              {% endif %}
+              <tr><td colspan="4">Delivery</td><td class="num">Rs. {{ order.delivery_fee|floatformat:2 }}</td></tr>
+              <tr class="sum-total"><td colspan="4"><strong>Grand total</strong></td><td class="num"><strong>Rs. {{ order.total|floatformat:2 }}</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card detail-card">
+        <div class="detail-card-heading">
+          <h2>Inventory movements</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="table detail-table">
+            <thead><tr><th>Ingredient</th><th>Change</th><th>Reason</th></tr></thead>
+            <tbody>
+              {% for movement in movements %}
+              <tr>
+                <td>{{ movement.ingredient.name }}</td>
+                <td class="{% if movement.delta >= 0 %}pos{% else %}neg{% endif %}">
+                  {% if movement.delta >= 0 %}+{% endif %}{{ movement.delta }} {{ movement.ingredient.unit }}
+                </td>
+                <td>{{ movement.get_reason_display }}</td>
+              </tr>
+              {% empty %}
+              <tr><td colspan="3" class="empty-state">Inventory is consumed when the order moves to “Preparing”.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <aside class="track-side">
+
+      <section class="card detail-card">
+        <p class="detail-eyebrow">ORDER PROGRESS</p>
+        <h2>Status &amp; actions</h2>
+
+        {% if order.eta_minutes %}
+        <p class="muted">Estimated time: {{ order.eta_minutes }} minutes</p>
+        {% endif %}
+
+        <div class="order-status-actions">
+          {% for action in next_actions %}
+          <form method="post" action="{% url 'manage_order_transition' order.pk %}" class="{% if action.value == 'cancelled' %}js-confirm{% endif %}"
+                data-confirm="Move {{ order.number }} to {{ action.label }}?{% if action.value == 'cancelled' %} Reserved stock will be returned.{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="{{ action.value }}">
+            <button class="btn {% if action.value == 'cancelled' %}btn-ghost{% else %}btn-primary{% endif %} btn-sm btn-block" type="submit">
+              {{ action.label }}
+            </button>
+          </form>
+          {% empty %}
+          <p class="muted">This order is final — no further transitions.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card detail-card">
+        <p class="detail-eyebrow">KITCHEN OPERATIONS</p>
+        <h2>Assignment</h2>
+
+        <form method="post" action="{% url 'kitchen_order_assign' order.pk %}">
+          {% csrf_token %}
+
+          <div class="form-field">
+            <label for="staff_id">Assign to</label>
+            <select id="staff_id" name="staff_id">
+              <option value="">— unassigned —</option>
+              <option value="me">Myself</option>
+              {% for staff_user in staff %}
+              <option value="{{ staff_user.pk }}" {% if order.assigned_to_id == staff_user.pk %}selected{% endif %}>
+                {{ staff_user.get_full_name|default:staff_user.username }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="eta_minutes">ETA (min)</label>
+              <input type="number" id="eta_minutes" name="eta_minutes" min="1" max="180" value="{{ order.eta_minutes|default:'' }}">
+            </div>
+            <div class="form-field">
+              <label for="priority">Priority</label>
+              <select id="priority" name="priority">
+                <option value="normal" {% if order.priority == "normal" %}selected{% endif %}>Normal</option>
+                <option value="high" {% if order.priority == "high" %}selected{% endif %}>High</option>
+                <option value="urgent" {% if order.priority == "urgent" %}selected{% endif %}>Urgent</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-dark btn-sm btn-block" type="submit">Save assignment</button>
+        </form>
+      </section>
+
+      <section class="card detail-card">
+        <p class="detail-eyebrow">TRANSACTION</p>
+        <h2>Payment</h2>
+
+        {% if payment %}
+        <p><strong>{{ payment.get_method_display }}</strong></p>
+        <p><span class="badge pay-{{ payment.status }}">{{ payment.get_status_display }}</span></p>
+        <p class="payment-amount">Rs. {{ payment.amount|floatformat:2 }}</p>
+        {% if payment.transaction_id %}<p class="muted">Transaction: {{ payment.transaction_id }}</p>{% endif %}
+        {% if payment.provider_ref %}<p class="muted">Reference: {{ payment.provider_ref }}</p>{% endif %}
+        {% if payment.status == "pending" and payment.method == "cod" %}
+        <p class="hint">Marking the order “Delivered” records the COD payment as paid.</p>
+        {% endif %}
+        {% else %}
+        <p class="muted">No payment record.</p>
+        {% endif %}
+      </section>
+
+      <section class="card detail-card">
+        <p class="detail-eyebrow">DELIVERY INFORMATION</p>
+        <h2>Customer details</h2>
+
+        <p><strong>{{ order.customer_name }}</strong></p>
+        <p>{{ order.phone }}</p>
+        {% if order.delivery_address %}<p>{{ order.delivery_address }}</p>{% endif %}
+        {% if order.slot %}<p class="muted">Delivery window: {{ order.slot }}</p>{% endif %}
+        {% if order.notes %}<p class="muted">Notes: {{ order.notes }}</p>{% endif %}
+        <p class="muted">Placed {{ order.created_at|date:"d M Y, H:i" }}</p>
+      </section>
+
+    </aside>
+  </div>
+</div>
+{% endblock %}

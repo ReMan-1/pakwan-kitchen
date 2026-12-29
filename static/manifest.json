@@ -1,0 +1,17 @@
+{
+  "name": "Pakwan — Multi-brand Cloud Kitchen",
+  "short_name": "Pakwan",
+  "description": "Order momo, thali, burgers, noodles and desserts from five specialist kitchens in Kathmandu — delivered fresh.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFF7EF",
+  "theme_color": "#F05A24",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

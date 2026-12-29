@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Referral — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Refer & Earn</p>
+  <h1>Referral Program</h1>
+</div>
+
+<div class="referral-section">
+  <div class="referral-card">
+    <h2>Your Referral Code</h2>
+    <div class="referral-code-display">
+      <span class="referral-code">{{ referral_code }}</span>
+      <button class="btn btn-ghost btn-sm" onclick="copyReferralCode()">Copy</button>
+    </div>
+    <p class="referral-link">
+      <strong>Share this link:</strong>
+      <span class="referral-link-display">{{ referral_absolute_url }}</span>
+    </div>
+    <p class="referral-desc">
+      Share your referral code with friends. When they sign up using your code, you both get bonus points!
+    </p>
+  </div>
+
+  <div class="referral-stats">
+    <div class="stat-card">
+      <div class="stat-value">{{ referral_count }}</div>
+      <div class="stat-label">Total Referrals</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ referral_bonus }}</div>
+      <div class="stat-label">Bonus Points Earned</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value">{{ request.user.loyalty_points }}</div>
+      <div class="stat-label">Total Loyalty Points</div>
+    </div>
+  </div>
+</div>
+
+{% if referrals %}
+<section class="section reveal">
+  <div class="section-head">
+    <h2>Your Referrals</h2>
+  </div>
+  <div class="referral-list">
+    {% for ref in referrals %}
+    <div class="referral-item">
+      <span class="referral-name">{{ ref.get_full_name|default:ref.username }}</span>
+      <span class="referral-date">{{ ref.date_joined|date:"M d, Y" }}</span>
+      <span class="referral-status bonus">+100 pts</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% block scripts %}
+<script>
+function copyReferralCode() {
+  const code = document.querySelector('.referral-code').textContent;
+  navigator.clipboard.writeText(code).then(function() {
+    pakwan.toast('Referral code copied to clipboard!', 'success');
+  }).catch(function() {
+    // Fallback for older browsers
+    const textArea = document.createElement('textarea');
+    textArea.value = code;
+    document.body.appendChild(textArea);
+    textArea.select();
+    document.execCommand('copy');
+    document.body.removeChild(textArea);
+    pakwan.toast('Referral code copied to clipboard!', 'success');
+  });
+}
+</script>
+{% endblock %}
+{% endblock %}

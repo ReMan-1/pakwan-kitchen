@@ -1,0 +1,19 @@
+# PAKWAN — multi-brand cloud kitchen platform
+# Python 3.11+ recommended (3.12 tested path). Install with: pip install -r requirements.txt
+
+Django>=5.2,<5.3
+djangorestframework>=3.16,<3.17
+
+# Oracle Database driver (python-oracledb thin mode — no Oracle Client install needed).
+# Django 4.2+ talks to Oracle natively through this package.
+oracledb>=4.0,<5.0
+
+# .env loading
+python-dotenv>=1.0
+
+# eSewa/Khalti payment gateway HTTP calls
+requests>=2.32
+
+# Production serving & static files
+whitenoise>=6.8,<7.0
+gunicorn>=21.0

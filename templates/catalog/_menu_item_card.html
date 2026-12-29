@@ -1,0 +1,27 @@
+{% with p=product %}
+<article class="menu-item-card{% if not p.is_available %} menu-item-soldout{% endif %}" data-product-id="{{ p.pk }}" data-product-name="{{ p.name|escapejs }}" data-product-price="{{ p.price|floatformat:0 }}" data-product-image="{{ p.image_url }}">
+  <div class="menu-item-media">
+    {% if p.image_url %}
+    <img src="{{ p.image_url }}" alt="{{ p.name }}" loading="lazy">
+    {% else %}
+    <div class="menu-item-placeholder">{{ p.name|slice:":1"|upper }}</div>
+    {% endif %}
+    {% if not p.is_available %}
+    <span class="menu-item-soldout-badge">Sold Out</span>
+    {% endif %}
+    <span class="menu-item-veg-dot {% if p.is_veg %}veg{% else %}nonveg{% endif %}" title="{% if p.is_veg %}Vegetarian{% else %}Non-Vegetarian{% endif %}"></span>
+  </div>
+  <div class="menu-item-body">
+    <h3 class="menu-item-title">{{ p.name }}</h3>
+    <p class="menu-item-desc">{{ p.description }}</p>
+    <div class="menu-item-footer">
+      <span class="menu-item-price">Rs. {{ p.price|floatformat:0 }}</span>
+      <div class="menu-item-actions">
+        <button class="btn btn-ghost btn-sm menu-qty-minus" type="button">−</button>
+        <input type="number" value="1" min="1" max="99" class="menu-qty-input" readonly>
+        <button class="btn btn-primary btn-sm menu-add-to-cart" type="button">Add</button>
+      </div>
+    </div>
+  </div>
+</article>
+{% endwith %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Contact — Pakwan{% endblock %}
+
+{% block content %}
+<div class="pakwan-contact">
+
+  <div class="page-head">
+    <p class="section-eyebrow">GET IN TOUCH</p>
+    <h1>Contact us</h1>
+    <p>Questions about an order, bulk catering or feedback? We reply within one working day.</p>
+  </div>
+
+  <div class="contact-layout">
+
+    <div class="contact-info">
+      <div class="card contact-info-card">
+        <span class="contact-label">VISIT US</span>
+        <h3>Central kitchen</h3>
+        <p>Pakwan Central Kitchen<br>Balaju, Kathmandu 44600, Nepal</p>
+      </div>
+
+      <div class="card contact-info-card">
+        <span class="contact-label">CALL US</span>
+        <h3>Hotline</h3>
+        <p>01-4XXXXXX<br>Daily 10:00 – 21:00 (NST)</p>
+      </div>
+
+      <div class="card contact-info-card">
+        <span class="contact-label">WRITE TO US</span>
+        <h3>Email</h3>
+        <p>hello@pakwan.com.np<br>partnerships@pakwan.com.np</p>
+      </div>
+    </div>
+
+    <form method="post" class="contact-form card">
+      {% csrf_token %}
+
+      <div class="contact-form-heading">
+        <h2>Send us a message</h2>
+        <p>We would love to hear from you.</p>
+      </div>
+
+      {% if form.errors %}
+      <p class="form-errors">Please correct the highlighted fields.</p>
+      {% endif %}
+
+      <div class="form-field">
+        <label for="{{ form.name.id_for_label }}">Your name</label>
+        {{ form.name }}
+        {{ form.name.errors }}
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.phone.id_for_label }}">Phone (optional)</label>
+          {{ form.phone }}
+          {{ form.phone.errors }}
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="{{ form.subject.id_for_label }}">Subject (optional)</label>
+        {{ form.subject }}
+        {{ form.subject.errors }}
+      </div>
+
+      <div class="form-field">
+        <label for="{{ form.message.id_for_label }}">Message</label>
+        {{ form.message }}
+        {{ form.message.errors }}
+      </div>
+
+      <button class="btn btn-primary" type="submit">Send message</button>
+    </form>
+
+  </div>
+
+  <section class="map-card">
+    <div id="kitchen-map" class="kitchen-map" role="img"
+         aria-label="Map showing Pakwan Central Kitchen in Balaju, Kathmandu">
+      <div class="map-fallback">
+        <strong>Pakwan Central Kitchen</strong>
+        <span>Balaju, Kathmandu 44600</span>
+        <em>Map loads when you're online.</em>
+      </div>
+    </div>
+
+    <div class="map-side">
+      <span class="contact-label">OUR LOCATION</span>
+      <h3>Find our kitchen</h3>
+      <p>Pakwan Central Kitchen<br>Balaju, Kathmandu 44600, Nepal</p>
+      <p class="fine">Open daily 10:00 – 21:00 (NST)</p>
+
+      <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener"
+         href="https://www.openstreetmap.org/?mlat=27.7360&mlon=85.3025#map=17/27.7360/85.3025">
+        Open directions ↗
+      </a>
+    </div>
+  </section>
+
+</div>
+{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/contact-map.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ product.name }} · {{ product.brand.name }} — Pakwan{% endblock %}
+
+{% block content %}
+<div class="product-detail" style="--brand: {{ product.brand.accent_color }}">
+  <div class="pd-media">
+    <img src="{{ product.image_url }}" alt="{{ product.name }}" fetchpriority="high">
+    <span class="veg-dot {% if product.is_veg %}veg{% else %}nonveg{% endif %}"></span>
+  </div>
+
+  <div class="pd-info">
+    <p class="product-brand">
+      <a href="{% url 'catalog:brand_detail' product.brand.slug %}">{{ product.brand.name }}</a>
+      · <a href="{% url 'catalog:menu' %}?category={{ product.category.slug }}">{{ product.category.name }}</a>
+    </p>
+    <h1>{{ product.name }}</h1>
+    <p class="pd-meta">
+      <span class="stars" aria-label="{{ average_rating }} out of 5 stars">{% for _ in "12345" %}{% if forloop.counter <= summary_stars %}★{% else %}☆{% endif %}{% endfor %}</span>
+      <span><strong>{{ average_rating|default:"—" }}</strong> · <a href="#reviews">{{ review_count }} review{{ review_count|pluralize }}</a></span>
+      <span>· ~{{ product.prep_minutes }} min prep</span>
+      {% if product.is_available %}
+        <span class="badge badge-green">Available</span>
+      {% else %}
+        <span class="badge badge-red">Sold out</span>
+      {% endif %}
+    </p>
+    <p class="pd-desc">{{ product.description }}</p>
+    <p class="pd-price">Rs. {{ product.price|floatformat:0 }}</p>
+
+    {% if product.is_available %}
+    <form method="post" action="{% url 'orders:cart_add' %}" id="productAddForm" data-base-price="{{ product.price }}" class="js-add-form">
+      {% csrf_token %}
+      <input type="hidden" name="product_id" value="{{ product.pk }}">
+
+      {% for group in product.option_groups.all %}
+      <fieldset class="option-group" data-min="{{ group.min_select }}" data-max="{{ group.max_select }}">
+        <legend>
+          {{ group.name }}
+          {% if group.is_required %}<span class="req">required</span>{% endif %}
+          {% if group.max_select > 1 %}<span class="hint">choose up to {{ group.max_select }}</span>{% endif %}
+        </legend>
+        <div class="option-pills">
+        {% for option in group.options.all %}
+        <label class="option">
+          <input type="{% if group.max_select == 1 %}radio{% else %}checkbox{% endif %}"
+                 name="opt_g{{ group.id }}" value="{{ option.id }}"
+                 {% if group.max_select == 1 and option.is_default %}checked{% endif %}
+                 data-delta="{{ option.price_delta }}">
+          <span class="option-name">{{ option.name }}</span>
+          <span class="option-delta">{% if option.price_delta %}+ Rs. {{ option.price_delta|floatformat:0 }}{% else %}Included{% endif %}</span>
+        </label>
+        {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      <div class="qty-row">
+        <label for="qty">Quantity</label>
+        <div class="stepper" data-stepper>
+          <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+          <input id="qty" name="qty" type="number" value="1" min="1" max="99" inputmode="numeric">
+          <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-lg btn-block" type="submit">
+        Add to cart — <span data-line-total>Rs. {{ product.price|floatformat:0 }}</span>
+      </button>
+    </form>
+    {% else %}
+    <div class="notice notice-red">This dish is sold out right now — our kitchen is restocking. <a href="{% url 'catalog:brand_detail' product.brand.slug %}">See other dishes</a>.</div>
+    {% endif %}
+  </div>
+</div>
+
+<section class="section pd-reviews" id="reviews">
+  <div class="section-head"><h2>Reviews</h2><span>{{ review_count }} review{{ review_count|pluralize }}</span></div>
+
+  <div class="rating-summary">
+    <div class="rs-score">
+      <span class="rs-num">{{ average_rating|floatformat:1 }}</span>
+      <span class="stars">{% for _ in "12345" %}{% if forloop.counter <= summary_stars %}★{% else %}☆{% endif %}{% endfor %}</span>
+      <span class="rs-caption">from {{ review_count }} review{{ review_count|pluralize }}</span>
+    </div>
+    <div class="rs-bars">
+      {% for row in rating_breakdown %}
+      <div class="rs-row">
+        <span class="rs-label">{{ row.stars }}★</span>
+        <span class="rs-track"><span class="rs-fill" style="width: {{ row.pct }}%"></span></span>
+        <span class="rs-count">{{ row.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+  <form method="post" class="review-form card">
+    {% csrf_token %}
+    <h3>{% if user_review %}Update your review{% else %}Write a review{% endif %}</h3>
+    <div class="form-field">
+      <span class="label">{{ form.rating.label }}</span>
+      {{ form.rating }}
+      {{ form.rating.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+      {{ form.comment }}
+      {{ form.comment.errors }}
+    </div>
+    <button class="btn btn-primary" type="submit">{% if user_review %}Save review{% else %}Post review{% endif %}</button>
+  </form>
+  {% else %}
+  <p class="notice"><a href="{% url 'accounts:login' %}?next={{ product.get_absolute_url|urlencode }}">Log in</a> to review this dish.</p>
+  {% endif %}
+
+  <div class="review-list">
+    {% for review in reviews %}
+    <article class="review card">
+      <header>
+        <span class="review-avatar">{{ review.user.get_full_name|default:review.user.username|slice:":1"|upper }}</span>
+        <strong>{{ review.user.get_full_name|default:review.user.username }}</strong>
+        <span class="stars" aria-label="{{ review.rating }} out of 5 stars">{% for _ in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+        {% if review.user_id in verified_ids %}<span class="badge badge-green badge-verified">✓ Verified order</span>{% endif %}
+        <time>{{ review.created_at|date:"d M Y" }}</time>
+      </header>
+      {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+      {% if review.photo_url %}<img src="{{ review.photo_url }}" class="review-photo" alt="Customer photo" loading="lazy">{% endif %}
+    </article>
+    {% empty %}
+    <p class="empty-state">No reviews yet — be the first to review this dish.</p>
+    {% endfor %}
+  </div>
+</section>
+
+{% if related_products %}
+<section class="section">
+  <div class="section-head brand-head">
+    <div>
+      <p class="section-eyebrow">More from {{ product.brand.name }}</p>
+      <h2>More from {{ product.brand.name }}</h2>
+    </div>
+    <a href="{% url 'catalog:menu' %}?brand={{ product.brand.slug }}">Brand menu <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="product-grid">
+    {% for product in related_products %}
+      {% include "catalog/_product_card.html" %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/menu.js' %}" defer></script>{% endblock %}

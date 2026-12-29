@@ -1,0 +1,65 @@
+{% extends "dashboard/base_dashboard.html" %}
+{% block dash_title %}{% if is_new %}New product{% else %}Edit {{ product.name }}{% endif %}{% endblock %}
+
+{% block dash_content %}
+<form method="post" class="card form-card">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-row">
+    <div class="form-field">
+      <label for="{{ form.brand.id_for_label }}">Brand</label>
+      {{ form.brand }} {{ form.brand.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.category.id_for_label }}">Category</label>
+      {{ form.category }} {{ form.category.errors }}
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-field">
+      <label for="{{ form.name.id_for_label }}">Name</label>
+      {{ form.name }} {{ form.name.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.slug.id_for_label }}">Slug (unique per brand)</label>
+      {{ form.slug }} {{ form.slug.errors }}
+    </div>
+  </div>
+  <div class="form-field">
+    <label for="{{ form.description.id_for_label }}">Description</label>
+    {{ form.description }} {{ form.description.errors }}
+  </div>
+  <div class="form-row three">
+    <div class="form-field">
+      <label for="{{ form.price.id_for_label }}">Price (NPR)</label>
+      {{ form.price }} {{ form.price.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.prep_minutes.id_for_label }}">Prep minutes</label>
+      {{ form.prep_minutes }} {{ form.prep_minutes.errors }}
+    </div>
+    <div class="form-field">
+      <label for="{{ form.image_url.id_for_label }}">Image URL</label>
+      {{ form.image_url }} {{ form.image_url.errors }}
+    </div>
+  </div>
+
+  <fieldset class="option-group">
+    <legend>{{ form.option_groups.label }}</legend>
+    {{ form.option_groups }} {{ form.option_groups.errors }}
+    <p class="hint">Groups marked “required” auto-select their default choice when a customer quick-adds this dish.</p>
+  </fieldset>
+
+  <div class="form-row three">
+    <div class="form-field choice-inline">{{ form.is_veg }} {{ form.is_veg.label_tag }}</div>
+    <div class="form-field choice-inline">{{ form.is_available }} {{ form.is_available.label_tag }}</div>
+    <div class="form-field choice-inline">{{ form.is_featured }} {{ form.is_featured.label_tag }}</div>
+  </div>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{% if is_new %}Create product{% else %}Save changes{% endif %}</button>
+    <a class="btn btn-ghost" href="{% url 'manage_products' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

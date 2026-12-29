@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Wishlist — Pakwan{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <p class="section-eyebrow">Saved for later</p>
+  <h1>Wishlist</h1>
+</div>
+
+{% if items %}
+<div class="wishlist-grid">
+  {% for item in items %}
+  <article class="product-card{% if not item.product.is_available %} is-soldout{% endif %}"{% if item.product.brand.accent_color %} style="--brand: {{ item.product.brand.accent_color }}"{% endif %}>
+    <a class="product-media" href="{% url 'catalog:product_detail' item.product.pk %}">
+      {% if item.product.is_featured %}<span class="card-badge">Featured</span>{% endif %}
+      <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" loading="lazy">
+      {% if not item.product.is_available %}<span class="ribbon">Sold out</span>{% endif %}
+      <span class="veg-dot {% if item.product.is_veg %}veg{% else %}nonveg{% endif %}" title="{% if item.product.is_veg %}Vegetarian{% else %}Non-vegetarian{% endif %}"></span>
+    </a>
+    <div class="product-body">
+      <div class="product-head">
+        <span class="brand-chip">{{ item.product.brand.name }}</span>
+        <span class="dish-pill">{{ item.product.category.name }}</span>
+      </div>
+      <h3 class="product-name"><a href="{% url 'catalog:product_detail' item.product.pk %}">{{ item.product.name }}</a></h3>
+      <p class="product-desc">{{ item.product.description|truncatewords:13 }}</p>
+      <div class="product-foot">
+        <span class="price">Rs. {{ item.product.price|floatformat:0 }}</span>
+        <div class="product-actions">
+          <form method="post" action="{% url 'wishlist_add_quick' %}" class="js-wishlist-add" data-product-id="{{ item.product.pk }}">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-sm btn-wishlist-added" type="button" data-product-id="{{ item.product.pk }}">
+              <span class="ico-heart">♥</span> Saved
+            </button>
+          </form>
+          <form method="post" action="{% url 'orders:wishlist_remove' item.pk %}">
+            {% csrf_token %}
+            <button class="btn btn-ghost btn-sm btn-red" type="submit">Remove</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <svg class="empty-art" viewBox="0 0 96 72" fill="none" aria-hidden="true">
+    <path d="M48 12c-6.6 0-12 5.4-12 12v24c0 6.6 5.4 12 12 12s12-5.4 12-12V24c0-6.6-5.4-12-12-12Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M48 28c-2.2 0-4 1.8-4 4s1.8 4 4 4 4-1.8 4-4-1.8-4-4-4Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+  <p>Your wishlist is empty. <a href="{% url 'catalog:menu' %}">Browse the menu</a> and save your favourites.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}{% load static %}
+<script src="{% static 'js/wishlist.js' %}" defer></script>
+{% endblock %}
