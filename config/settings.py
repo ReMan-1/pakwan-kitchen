@@ -90,11 +90,16 @@ WSGI_APPLICATION = "config.wsgi.application"
 # ---------------------------------------------------------------------------
 # Database — Oracle (production) or SQLite (development)
 # ---------------------------------------------------------------------------
-if env("PAKWAN_DB", "sqlite").lower() == "oracle":
+
+# Database — Oracle, PostgreSQL (production), or SQLite (development)
+# ---------------------------------------------------------------------------
+DATABASE_MODE = env("PAKWAN_DB", "sqlite").lower()
+
+if DATABASE_MODE == "oracle":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.oracle",
-            "NAME": env("ORACLE_SERVICE", "XEPDB1"),   # service name (not SID)
+            "NAME": env("ORACLE_SERVICE", "XEPDB1"),
             "USER": env("ORACLE_USER", "pakwan"),
             "PASSWORD": env("ORACLE_PASSWORD", ""),
             "HOST": env("ORACLE_HOST", "localhost"),
@@ -103,6 +108,18 @@ if env("PAKWAN_DB", "sqlite").lower() == "oracle":
             "CONN_MAX_AGE": 60,
         }
     }
+
+elif DATABASE_MODE == "postgres":
+    import dj_database_url
+
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=env("DATABASE_URL"),
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    }
+
 else:
     DATABASES = {
         "default": {
@@ -110,6 +127,7 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

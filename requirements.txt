@@ -17,3 +17,6 @@ requests>=2.32
 # Production serving & static files
 whitenoise>=6.8,<7.0
 gunicorn>=21.0
+
+dj-database-url>=2.2,<4
+psycopg[binary]>=3.2,<4
