@@ -38,7 +38,6 @@ pip install -r requirements.txt
 copy .env.example .env      # then edit DJANGO_SECRET_KEY
 
 # 3 — schema (generate migrations for the 5 apps, then apply)
-python manage.py makemigrations accounts catalog orders inventory
 python manage.py migrate
 
 # 4 — realistic Nepali demo data (users, 5 brands, 12 dishes, options,
@@ -52,6 +51,14 @@ python manage.py runserver
 Open **http://127.0.0.1:8000/** — the storefront. Everything below is live after seeding.
 
 ### Automated tests
+
+## 3. Database configuration
+
+Pakwan uses SQLite by default for local development and college demonstrations. No additional database server is required.
+
+Oracle Database is also supported as an optional database profile through `PAKWAN_DB=oracle` and the Oracle connection settings in `.env`.
+
+For the college demonstration, the default SQLite configuration is sufficient.
 
 ```powershell
 python manage.py test
@@ -92,8 +99,7 @@ stock movements (append-only ledger), delivery slots with per-slot capacity.
 ---
 
 ## 4. Demo accounts
-
-All seeded accounts share the password `Pakwan@123` (override with `PAKWAN_SEED_PASSWORD` before seeding).
+Seed account passwords are configured using the `PAKWAN_SEED_PASSWORD` environment variable. Set a secure password in your local `.env` file before running the seed command. Do not publish real passwords in this repository.
 
 | Username    | Role                 | Lands on                     |
 |-------------|----------------------|------------------------------|
@@ -116,39 +122,28 @@ and `/manage/` view checks the session user's role, not just the UI.
 
 ---
 
-## 5. Payment gateways (real, no fake confirmations)
+## 5. Payment methods
 
-Ordering with COD works out of the box. The two online gateways stay **disabled until merchant
-keys are configured** — the checkout UI greys them out and the server refuses them (no dead ends,
-no simulated "payment successful" screens).
+Pakwan supports Cash on Delivery (COD) and a simulated eSewa demo payment flow for college project demonstrations.
 
-### eSewa v2
+### Cash on Delivery (COD)
 
-```ini
-ESEWA_MERCHANT_CODE=EPAYTEST      # from the eSewa merchant panel
-ESEWA_SECRET_KEY=8gBm::&ER;H#     # test secret
-ESEWA_ENV=test                    # test → uat.esewa.com.np, live → esewa.com.np
-```
+Customers can place orders and pay upon delivery. The payment status is updated when the order is marked as delivered.
 
-Flow: server builds the signed form (`total_amount`, `transaction_uuid=PKW…`, HMAC signature)
-→ customer pays on eSewa → eSewa redirects back to `/orders/payments/esewa/verify/`
-→ the server base64-decodes the response, **verifies the signature and amount**, then marks the
-payment `PAID` (or `FAILED` with a retry page).
+### eSewa Demo Payment
+
+The eSewa checkout option currently uses a simulated payment page.
+
+- No real eSewa transaction takes place.
+- No real money is transferred.
+- Customers can confirm the demo payment to complete the order workflow.
+- Demo transactions are marked with a `DEMO-` transaction ID.
+
+**Important:** This is a demonstration flow, not a live eSewa integration.
 
 ### Khalti
 
-```ini
-KHALTI_SECRET_KEY=test_secret_... # from merchant.khalti.com
-KHALTI_ENV=test                   # test → a-dev.khalti.com, live → a.khalti.com
-```
-
-Flow: server calls `epay/initiate/`, stores the returned `pidx`, redirects the customer to
-Khalti; on return the server calls `epay/lookup/` and matches **amount in paisa + `COMPLETED`**
-before marking paid. Return URL is derived from `KHALTI_SITE_URL` in settings.
-
-Every payment stores its gateway payload on the `Payment` row for audit.
-
----
+Khalti integration code is present in the project, but live payment functionality should not be considered verified for this demonstration.
 
 ## 6. URL map
 
@@ -238,28 +233,27 @@ only while signed in. `apps/chat/services.py` is dependency-free; an LLM brain c
 ---
 
 ## 8. Project structure
-
-```
+```text
 pakwan-kitchen/
-├─ manage.py · requirements.txt · .env.example · README.md
-├─ config/                 settings (DB switch, DRF, payments) · urls · wsgi/asgi
-├─ apps/
-│  ├─ accounts/            custom User (5 roles incl. rider), forms, role decorators
-│  ├─ catalog/             Brand/Category/Product/OptionGroup/Option/Review/ContactMessage
-│  │  └─ management/commands/seed_pakwan.py   ← demo data seeder
-│  ├─ orders/              Cart/Order/OrderItem/Payment/Promotion/DeliverySlot/Delivery
-│  │  ├─ services.py       cart · promo · slots · order lifecycle (the rules above)
-│  │  ├─ payments.py       eSewa v2 signer/verifier · Khalti client
-│  │  └─ context_processors.py   cart badge in every page
-│  ├─ inventory/           Ingredient/RecipeLine/StockMovement + consume/restock/return/wastage
-│  ├─ dashboard/           kitchen views (/kitchen) · console views (/manage) · forms
-│  └─ api/                 DRF serializers, viewsets, cart/checkout/slots/track endpoints, tests
-├─ templates/              43 templates (storefront, auth, orders, dashboards, error pages)
-└─ static/                 css/pakwan.css (design system) · js/app,menu,cart,checkout,tracking,kitchen
+├── manage.py
+├── requirements.txt
+├── .env.example
+├── README.md
+├── config/
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── apps/
+│   ├── accounts/       User accounts, authentication and roles
+│   ├── api/            REST API endpoints
+│   ├── catalog/        Brands, categories, products and reviews
+│   ├── chat/           Customer chat assistant
+│   ├── dashboard/      Management and kitchen dashboards
+│   ├── inventory/      Ingredients and stock management
+│   └── orders/         Cart, checkout, orders and payments
+├── templates/          Django HTML templates
+└── static/             CSS, JavaScript and images
 ```
-
----
-
 ## 9. Design system
 
 - Primary **#F05A24** (orange) on charcoal **#23262B** / warm cream **#FFF7EF**; radius 14 px,

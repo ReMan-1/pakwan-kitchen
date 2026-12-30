@@ -28,7 +28,6 @@ def register_view(request):
                 referrer = User.objects.get(referral_code=referrer_code)
                 user.referred_by = referrer
                 # Award referral bonus to referrer
-                referrer.loyalty_points += 100
                 referrer.add_loyalty_points(100)
                 messages.success(request, f"You were referred by {referrer.username}! Bonus points awarded.")
             except User.DoesNotExist:
