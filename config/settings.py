@@ -127,6 +127,8 @@ else:
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+    print("PAKWAN DATABASE MODE:", DATABASE_MODE)
+print("PAKWAN DATABASE ENGINE:", DATABASES["default"]["ENGINE"])
 
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -135,6 +137,7 @@ AUTH_PASSWORD_VALIDATORS = [
      "OPTIONS": {"min_length": 8}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    
 ]
 
 # ---------------------------------------------------------------------------
