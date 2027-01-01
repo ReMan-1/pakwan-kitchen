@@ -93,7 +93,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # Database — Oracle, PostgreSQL (production), or SQLite (development)
 # ---------------------------------------------------------------------------
-DATABASE_MODE = env("PAKWAN_DB", "sqlite").lower()
+DATABASE_MODE = env("PAKWAN_DB", "sqlite").strip().lower()
 
 if DATABASE_MODE == "oracle":
     DATABASES = {
