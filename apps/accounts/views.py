@@ -1,7 +1,4 @@
-
 """Customer authentication + profile views."""
-
-import os
 
 from django.contrib import messages
 from django.contrib.auth import (
@@ -11,7 +8,6 @@ from django.contrib.auth import (
     update_session_auth_hash,
 )
 from django.contrib.auth.decorators import login_required
-from django.db import connection
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -77,25 +73,6 @@ def login_view(request):
         return redirect("catalog:home")
 
     form = PakwanAuthForm(request, data=request.POST or None)
-
-    # Temporary diagnostics: do not print DATABASE_URL itself.
-    print(
-        "LOGIN DATABASE:",
-        connection.settings_dict["ENGINE"],
-        connection.settings_dict.get("HOST"),
-        flush=True,
-    )
-    print(
-        "LOGIN ENV MODE:",
-        repr(os.environ.get("PAKWAN_DB")),
-        flush=True,
-    )
-    print(
-        "DATABASE URL PRESENT:",
-        bool(os.environ.get("DATABASE_URL")),
-        flush=True,
-    )
-
     if request.method == "POST" and form.is_valid():
         user = form.get_user()
         login(request, user)
