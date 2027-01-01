@@ -51,14 +51,23 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect("catalog:home")
 
+    from django.db import connection
+
     form = PakwanAuthForm(request, data=request.POST or None)
+
+    print(
+        "LOGIN DATABASE:",
+        connection.settings_dict["ENGINE"],
+        connection.settings_dict.get("HOST"),
+        flush=True,
+    )
+
     if request.method == "POST" and form.is_valid():
         user = form.get_user()
         login(request, user)
         CartService.merge_session_cart(request)
         messages.success(request, f"Welcome back, {user.first_name or user.username}!")
 
-        # Route staff straight to their dashboard, customers to where they came from.
         next_url = request.POST.get("next") or request.GET.get("next")
         if next_url and next_url.startswith("/") and not next_url.startswith("//"):
             return redirect(next_url)
@@ -69,6 +78,7 @@ def login_view(request):
         return redirect("catalog:home")
 
     return render(request, "registration/login.html", {"form": form})
+
 
 
 @require_http_methods(["POST"])
